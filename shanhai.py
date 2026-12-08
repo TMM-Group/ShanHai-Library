@@ -260,6 +260,8 @@ def load_edits(path):
 
 
 def physical(root, doc):
+    # Windows temporary folders can be supplied through a short (8.3) alias.
+    root = root.resolve()
     path=(root/doc["path"]).resolve()
     if doc.get("missing") or not path.is_relative_to(root) or path.suffix.lower()!=".pdf" or not path.is_file():
         raise ValueError("PDF unavailable / 请更新索引: "+doc["path"])
