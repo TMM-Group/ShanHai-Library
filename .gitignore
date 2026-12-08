@@ -1,0 +1,15 @@
+/settings.local.json
+/library/
+/.shanhai/
+**/.shanhai/
+*.pdf
+*.PDF
+*.zip
+*.ris
+*.enw
+*.bib
+/review*.json
+/intake*.json
+__pycache__/
+*.pyc
+/index.html

@@ -1,0 +1,31 @@
+name: Student installation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  library:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test portable library and HTTP service
+        run: python -m unittest discover -s tests -v
+      - name: Install browser test dependencies
+        run: python -m pip install playwright
+      - name: Install headless Chromium
+        run: python -m playwright install chromium
+      - name: Exercise the interface and six export formats
+        run: python tests/browser_smoke.py
