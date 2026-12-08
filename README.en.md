@@ -4,6 +4,10 @@
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.
 
+[![ShanHai Library showing bilingual paper titles, topic tags, and software tags](docs/images/library-preview.webp)](docs/images/library-preview.webp)
+
+*A local library showing paper titles in English and Chinese, with topic and software tags.*
+
 ## First run on Windows
 
 1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. The program uses the standard library. Running it requires no pip packages, API keys, or GitHub account. [Python for Windows](https://www.python.org/downloads/windows/)
