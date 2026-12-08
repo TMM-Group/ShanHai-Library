@@ -1,6 +1,6 @@
-# ShanHai Library
+# <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
 
-[中文说明](README.md) · [English AI prompts](docs/AI-prompts.en.md) · [中文 AI 提示词](docs/AI-prompts.zh-CN.md) · [Download the student ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.zip)
+[中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Download the student ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.zip)
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.
 
@@ -24,6 +24,39 @@ All three launchers are in the application folder. Setup creates eleven research
 
 After filing, double-click **`Update Library.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. To reclassify a paper, click **Show in folder**, move the main PDF and SI together, then update. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
 
+<a id="ai-update-en"></a>
+
+## Ask AI to file new PDFs
+
+Place the PDFs in `Inbox`, open the **application folder** in a desktop assistant that can read local files and run commands (for example, Codex), and paste this request. The assistant prepares the templates and runs the commands for you.
+
+```text
+I put new PDFs in my ShanHai Library Inbox. From the ShanHai application folder, read
+settings.local.json to find my library and its categories. Please file this batch and
+update my searchable index.
+
+1. Generate a fresh intake template. Work only on PDFs in Inbox. Read each title page,
+abstract and methods. Match SI to its paper, including papers already in the library.
+Identify exact duplicates by SHA-256 and distinguish arXiv preprints from journal
+versions.
+2. Preview the proposed moves with file-inbox. Show each original name and its planned
+Category/Year-Journal abbreviation-Chinese title.pdf. Use the paper's basename plus -SI
+or -SI1, -SI2 for attachments. Keep duplicates and leave uncertain files in place. Wait
+for my confirmation before applying the moves.
+3. After I confirm, apply the plan. Use the review template to fill only this batch's
+records: original English title, Chinese title, a 3–5 sentence Chinese abstract,
+authors, DOI and topic tags. Add software tags such as VASP or MACE only when the
+authors used them. Record the supporting PDF pages. If public lookup is authorized,
+verify any journal publication of an arXiv paper and record it separately. Keep the PDFs
+local.
+4. Import the reviewed records and update the HTML index. Check the links for this batch
+and test Open in reader and Show in folder on one paper. Report the numbers of main
+papers, SI files, duplicates and unresolved files, and list anything you could not
+verify.
+```
+
+For the individual commands and sample metadata, see the [English AI prompt guide](docs/AI-prompts.en.md).
+
 ## Configure Foxit or another reader
 
 In the second setup dialog, choose **Yes** to select the reader's **executable on your machine**. One possible installation is `C:\Program Files\Foxit Software\Foxit PDF Editor\FoxitPDFEditor.exe`. Foxit Reader, Adobe Acrobat and SumatraPDF also accept a PDF path. To find the actual executable, right-click the reader's Windows shortcut and inspect **Properties → Target**. Choose **No** to use the system PDF association. If that association opens a browser, select the desktop reader's executable explicitly.
@@ -44,7 +77,7 @@ Use an assistant with authorized access to your local PDFs. Start with two or th
 
 1. Put downloads in `Inbox`. From the application folder run `py -3 shanhai.py inbox-template intake.json`. It records each source path and SHA-256.
 2. Ask the assistant to read the paper and fill in a category and destination filename. Preview with `py -3 shanhai.py file-inbox intake.json`. Check titles, SI matches and duplicates. Apply the reviewed plan with `py -3 shanhai.py file-inbox intake.json --apply`. Applying also updates the index.
-3. Run `py -3 shanhai.py review-template review.json`. Ask the assistant to fill English and Chinese titles, Chinese abstract, author list, bibliographic page range or article number, DOI, topics, software and page-level evidence. Inspect the result and run `py -3 shanhai.py import-review review.json`. Refresh the browser.
+3. Run `py -3 shanhai.py review-template review.json`. Ask the assistant to fill English and Chinese titles, Chinese abstract, author list, bibliographic page range or article number, DOI, topics, software and page-level evidence. Keep only this batch’s records in the import file. Inspect the result and run `py -3 shanhai.py import-review review.json`. Refresh the browser.
 4. Each template needs a fresh output filename; use `intake-02.json` or `review-02.json` for later batches. By default, review templates omit papers with completed evidence. Use `--all` to revisit them. Import matches stable IDs; omitted or empty fields preserve existing values.
 
 You can file a new paper using its filename alone and enrich it later. Search matches indexed titles, abstracts, tags, authors, sources, filenames and DOI text. A human or AI reviewer supplies the Chinese abstract and verifies software use from the paper. If both the journal abbreviation and title contain hyphens, set both fields explicitly in the review template.

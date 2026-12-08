@@ -1,8 +1,8 @@
 # Review local papers with an AI assistant
 
-[中文](AI-prompts.zh-CN.md) · [Getting started](../README.en.md)
+[中文](AI-prompts.zh-CN.md) · [Getting started](../README.md#english-guide) · [Copy the daily intake prompt](../README.md#ai-update-en)
 
-Copy the relevant prompt and replace the bracketed values. Run commands from the extracted **application folder**. PDFs and Inbox belong in the **library folder**. Use a file-capable assistant authorized to read that folder. A chat-only assistant can work from supplied material; you carry out the file operations. For unpublished manuscripts and confidential peer review, choose a processing environment permitted for those materials.
+For a new batch of PDFs, use the daily intake prompt linked above. For setup or an individual step, copy the relevant prompt and replace the bracketed values. Run commands from the extracted **application folder**. PDFs and Inbox belong in the **library folder**. Use a file-capable assistant authorized to read that folder. A chat-only assistant can work from supplied material; you carry out the file operations. For unpublished manuscripts and confidential peer review, choose a processing environment permitted for those materials.
 
 ## 1. First-time setup
 

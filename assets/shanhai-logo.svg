@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>ShanHai Library</title>
+  <rect width="32" height="32" rx="7" fill="#116956"/>
+  <svg x="3" y="3" width="26" height="26" viewBox="0 0 32 32">
+    <path d="m3 21 8-13 6 10 4-6 8 10M3 26q4-4 9-1t9-1 8 1" fill="none" stroke="#fff" stroke-width="1.6"/>
+  </svg>
+</svg>
