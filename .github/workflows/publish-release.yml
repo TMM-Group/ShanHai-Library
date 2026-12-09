@@ -1,0 +1,26 @@
+name: Publish ShanHai Library
+on:
+  push:
+    branches: [release-publishing]
+    paths: ['.github/workflows/publish-release.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: '20261208'
+      TARGET: '46f34b29d912ab4c3d71d8fea827d7864bf84b35'
+    steps:
+      - name: Publish dated source release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists."
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" --target "$TARGET" --title "ShanHai Library $RELEASE_TAG" --notes '2026-12-08 公开版。包含中英文文献索引、收件箱归档、阅读记录、个人标签及六种导出格式。'
