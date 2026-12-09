@@ -12,8 +12,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: '20261208'
-      TARGET: '46f34b29d912ab4c3d71d8fea827d7864bf84b35'
+      RELEASE_TAG: '20261209'
+      TARGET: 'ef39508cad92709712de2d94355ce7f9300e373e'
     steps:
       - name: Publish dated source release
         shell: bash
@@ -23,4 +23,4 @@ jobs:
             echo "Release already exists."
             exit 0
           fi
-          gh release create "$RELEASE_TAG" --target "$TARGET" --title "ShanHai Library $RELEASE_TAG" --notes '2026-12-08 公开版。包含中英文文献索引、收件箱归档、阅读记录、个人标签及六种导出格式。'
+          gh release create "$RELEASE_TAG" --target "$TARGET" --title "ShanHai Library $RELEASE_TAG" --notes '2026-12-09 公开版。可在索引中新建或重命名真实分类文件夹，并将勾选的论文与配对 SI 同批移动。保留文献 ID、笔记和标签，遇到同名冲突时停止。修正分类名称与输入框焦点边框重叠，整理源码、模板、中文归档说明和两个英文启动器。'
