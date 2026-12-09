@@ -11,11 +11,11 @@ Build a searchable library from the PDFs on your own computer. A paper and its s
 ## First run on Windows
 
 1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. The program uses the standard library. Running it requires no pip packages, API keys, or GitHub account. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\ShanHai-Library`.
-3. Double-click **`Setup Library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
-4. Place one PDF in a category folder and name it as shown below. Double-click **`Update Library.cmd`**, then **`Open Library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
+2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\shanhai-library`.
+3. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
+4. Place one PDF in a category folder and name it as shown below. Double-click **`update-index.cmd`**, then **`open-library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
 
-All three launchers are in the application folder. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading; press Ctrl+C there to stop it. You can also double-click the generated HTML to browse offline. For desktop-reader actions, file location and PDF ZIP exports, use the page opened by `Open Library.cmd`.
+Both launchers are in the application folder. Source files are in `src/`, the HTML template in `templates/` and guides in `docs/`. To run setup again use `py -3 shanhai.py setup`. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading; press Ctrl+C there to stop it. You can also double-click the generated HTML to browse offline. For desktop-reader actions, file location and PDF ZIP exports, use the page opened by `open-library.cmd`.
 
 ## Add papers and update the index
 
@@ -26,7 +26,7 @@ All three launchers are in the application folder. Setup creates eleven research
 | Unreviewed download | Drop it in `Inbox`. File it manually or ask a local AI assistant to prepare a filing plan. |
 | arXiv preprint | Use `arXiv` as its source. Keep the preprint identifier and year separate from a verified journal publication. |
 
-After filing, double-click **`Update Library.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. To reclassify a paper, click **Show in folder**, move the main PDF and SI together, then update. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
+After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Select a category and click **Rename** to rename it on disk. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
 
 <a id="ai-update-en"></a>
 
@@ -36,7 +36,7 @@ Place the PDFs in `Inbox`, open the **application folder** in a desktop assistan
 
 ```text
 I put new PDFs in my ShanHai Library Inbox. From the ShanHai application folder, read
-settings.local.json to find my library and its categories. Please file this batch and
+settings.local.json to find my library, then inspect its category folders. Please file this batch and
 update my searchable index.
 
 1. Generate a fresh intake template. Work only on PDFs in Inbox. Read each title page,

@@ -14,11 +14,11 @@ Build a searchable library from the PDFs on your own computer. A paper and its s
 ### First run on Windows
 
 1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. The program uses the standard library. Running it requires no pip packages, API keys, or GitHub account. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\ShanHai-Library`.
-3. Double-click **`Setup Library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
-4. Place one PDF in a category folder and name it as shown below. Double-click **`Update Library.cmd`**, then **`Open Library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
+2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\shanhai-library`.
+3. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
+4. Place one PDF in a category folder and name it as shown below. Double-click **`update-index.cmd`**, then **`open-library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
 
-All three launchers are in the application folder. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading; press Ctrl+C there to stop it. You can also double-click the generated HTML to browse offline. For desktop-reader actions, file location and PDF ZIP exports, use the page opened by `Open Library.cmd`.
+Both launchers are in the application folder. Source files are in `src/`, the HTML template in `templates/` and guides in `docs/`. To run setup again use `py -3 shanhai.py setup`. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading; press Ctrl+C there to stop it. You can also double-click the generated HTML to browse offline. For desktop-reader actions, file location and PDF ZIP exports, use the page opened by `open-library.cmd`.
 
 ### Add papers and update the index
 
@@ -29,7 +29,7 @@ All three launchers are in the application folder. Setup creates eleven research
 | Unreviewed download | Drop it in `Inbox`. File it manually or ask a local AI assistant to prepare a filing plan. |
 | arXiv preprint | Use `arXiv` as its source. Keep the preprint identifier and year separate from a verified journal publication. |
 
-After filing, double-click **`Update Library.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. To reclassify a paper, click **Show in folder**, move the main PDF and SI together, then update. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
+After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Select a category and click **Rename** to rename it on disk. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
 
 <a id="ai-update-en"></a>
 
@@ -39,7 +39,7 @@ Place the PDFs in `Inbox`, open the **application folder** in a desktop assistan
 
 ```text
 I put new PDFs in my ShanHai Library Inbox. From the ShanHai application folder, read
-settings.local.json to find my library and its categories. Please file this batch and
+settings.local.json to find my library, then inspect its category folders. Please file this batch and
 update my searchable index.
 
 1. Generate a fresh intake template. Work only on PDFs in Inbox. Read each title page,
@@ -109,11 +109,11 @@ If Python is missing, open a new PowerShell and check `py -3 --version` or `pyth
 ### 第一次使用（Windows）
 
 1. 安装 **Python 3.10 或更高版本**，安装时启用 Python Launcher 或将 Python 加入 PATH。程序只用标准库，无需 pip、API Key 或 GitHub 账户。[Python 官方下载](https://www.python.org/downloads/windows/)
-2. 下载本仓库 ZIP，**先解压**到固定目录，例如 `D:\Tools\ShanHai-Library`。下面把它称为“程序目录”。
-3. 双击 **`Setup Library.cmd`**。先选择存文献的目录，例如 `D:\Papers`，再选择 PDF 阅读器。建议程序和论文分开放，之后可以单独升级程序。
-4. 把一份 PDF 放到刚创建的学科文件夹里，使用下节的命名方式。双击 **`Update Library.cmd`**，再双击 **`Open Library.cmd`**。在列表选中它，点 **用本地阅读器打开**。页顶 **English / 中文** 可切换界面语言。
+2. 下载本仓库 ZIP，**先解压**到固定目录，例如 `D:\Tools\shanhai-library`。下面把它称为“程序目录”。
+3. 双击 **`open-library.cmd`**。先选择存文献的目录，例如 `D:\Papers`，再选择 PDF 阅读器。建议程序和论文分开放，之后可以单独升级程序。
+4. 把一份 PDF 放到刚创建的学科文件夹里，使用下节的命名方式。双击 **`update-index.cmd`**，再双击 **`open-library.cmd`**。在列表选中它，点 **用本地阅读器打开**。页顶 **English / 中文** 可切换界面语言。
 
-三个启动器都在程序目录。首次配置会创建 11 个分类文件夹、收件箱 `Inbox`、索引 `index.html` 和数据目录 `.shanhai`。打开文献库时会先扫描，再在浏览器中打开本机页面。阅读时保留启动器窗口，结束后按 Ctrl+C 关闭。直接双击生成的 HTML 也可以离线检索；打开本机软件、定位文件和导出 PDF 压缩包时，请使用 `Open Library.cmd`。
+两个启动器都在程序目录。`src/` 存放源码，`templates/` 存放 HTML 模板，`docs/` 存放说明。再次配置可运行 `py -3 shanhai.py setup`。首次配置会创建 11 个分类文件夹、收件箱 `Inbox`、索引 `index.html` 和数据目录 `.shanhai`。打开文献库时会先扫描，再在浏览器中打开本机页面。阅读时保留启动器窗口，结束后按 Ctrl+C 关闭。直接双击生成的 HTML 也可以离线检索；打开本机软件、定位文件和导出 PDF 压缩包时，请使用 `open-library.cmd`。
 
 ### 每天添加文献
 
@@ -124,7 +124,7 @@ If Python is missing, open a new PowerShell and check `py -3 --version` or `pyth
 | 尚未核对的下载文件 | 先放入 `Inbox`。可以手工整理，也可以让 AI 按提示词起草归档方案 |
 | arXiv 预印本 | 来源写 `arXiv`。单独保留其 arXiv ID、预印本年份和核实过的正式发表记录 |
 
-手工放好文件后，双击 **`Update Library.cmd`**，在已打开的索引按 **Ctrl+F5**。日常扫描不会移动 PDF。需要调整学科时，在详情点 **在资源管理器中定位**，把正文和 SI 一起移到目标分类，再更新。程序用文件内容的 SHA-256 识别条目，改名、换目录仍能对应原笔记。内容相同的副本只计一次，个别文件缺失、名称不规范或 SI 找不到正文时，更新窗口会列出文件名。修改 PDF 内容（包括在 PDF 本身写批注）会改变其内容标识。
+手工放好文件后，双击 **`update-index.cmd`**，在已打开的索引按 **Ctrl+F5**。日常扫描不会移动 PDF。点左侧学科分类旁的 **＋** 可创建同名文件夹。选中分类后点 **改名**，会同步重命名本地文件夹。勾选论文后点 **移动到…**，正文和配对 SI 会一起移动。若目标同名或附件缺失，本批会停止。空分类也会显示。在资源管理器中调整文件后，运行 `update-index.cmd`。程序用文件内容的 SHA-256 识别条目，改名、换目录仍能对应原笔记。内容相同的副本只计一次，个别文件缺失、名称不规范或 SI 找不到正文时，更新窗口会列出文件名。修改 PDF 内容（包括在 PDF 本身写批注）会改变其内容标识。
 
 <a id="ai-update-zh"></a>
 
@@ -158,7 +158,7 @@ PDF 保留在本机。
 
 ### 怎样配置福昕或其他 PDF 软件
 
-`Setup Library.cmd` 第二步选 **Yes**，在自己电脑上找到阅读器的 **.exe 文件**。例如福昕编辑器有的安装在 `C:\Program Files\Foxit Software\Foxit PDF Editor\FoxitPDFEditor.exe`，也可以使用福昕阅读器、Adobe Acrobat 或 SumatraPDF。可右击桌面快捷方式 → **属性 → 目标** 查看真实路径。选 **No** 会使用 Windows 默认的 PDF 应用。如果当前默认应用是浏览器，选择具体的阅读器 EXE 就可以直接用桌面软件打开。
+`open-library.cmd` 第二步选 **Yes**，在自己电脑上找到阅读器的 **.exe 文件**。例如福昕编辑器有的安装在 `C:\Program Files\Foxit Software\Foxit PDF Editor\FoxitPDFEditor.exe`，也可以使用福昕阅读器、Adobe Acrobat 或 SumatraPDF。可右击桌面快捷方式 → **属性 → 目标** 查看真实路径。选 **No** 会使用 Windows 默认的 PDF 应用。如果当前默认应用是浏览器，选择具体的阅读器 EXE 就可以直接用桌面软件打开。
 
 也可以在程序目录打开 PowerShell，运行下面的命令。请替换示例路径。命令中的 `py -3` 在只有 `python` 命令的电脑上可改为 `python`。
 
@@ -168,7 +168,7 @@ py -3 shanhai.py configure --add-category "二维材料"
 py -3 shanhai.py open
 ```
 
-恢复系统默认阅读器用 `py -3 shanhai.py configure --system-reader`。切换文献目录或阅读器后，关闭原文献库服务窗口，再运行 `Open Library.cmd`。选择器不可用时，也可以用上述命令完成首次配置。
+恢复系统默认阅读器用 `py -3 shanhai.py configure --system-reader`。切换文献目录或阅读器后，关闭原文献库服务窗口，再运行 `open-library.cmd`。选择器不可用时，也可以用上述命令完成首次配置。
 
 ### 用 AI 核对 PDF、归档和补全摘要
 

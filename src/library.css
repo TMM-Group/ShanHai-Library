@@ -343,3 +343,16 @@ textarea {
     font-size:18px;
   }
 }
+
+.category-heading { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.category-heading h2 { margin-right:auto; }
+#nav .category-heading button { width:auto; min-height:28px; padding:2px 7px; border:1px solid var(--line); }
+#category-dialog { width:min(420px,92vw); padding:22px; border:1px solid var(--line); border-radius:10px; color:var(--ink); background:var(--paper); }
+#category-dialog::backdrop { background:#1b302b55; }
+#group-form { display:grid; gap:14px; }
+#group-form h2,#group-form p { margin:0; }
+#group-form label { display:block; margin-bottom:10px; line-height:1.5; font-weight:600; }
+#group-form input,#group-form select { display:block; width:100%; min-height:38px; }
+#group-form footer { display:flex; gap:8px; justify-content:flex-end; }
+#group-feedback { color:#9c3434; overflow-wrap:anywhere; }
+#group-feedback:empty { display:none; }

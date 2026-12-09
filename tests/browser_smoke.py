@@ -7,8 +7,8 @@ sys.path.insert(0,str(APP/"tests"))
 from test_library import demo_pdf
 with tempfile.TemporaryDirectory() as tmp:
     base=Path(tmp);app=base/'program 中文';root=base/'library student';app.mkdir()
-    for name in ['shanhai.py','intake.py']:shutil.copy(APP/name,app/name)
-    shutil.copytree(APP/'assets',app/'assets')
+    shutil.copy(APP/'shanhai.py',app/'shanhai.py')
+    for name in ('src','templates'): shutil.copytree(APP/name,app/name)
     with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
     def run(*args):subprocess.run([sys.executable,str(app/'shanhai.py'),*args],check=True,capture_output=True)
     exe=base/'reader test';log=base/'reader.log'
@@ -55,6 +55,25 @@ with tempfile.TemporaryDirectory() as tmp:
             p.locator('#lang').click();assert p.locator('#download').text_content()=='Export selection'
             p.reload();assert p.locator('#lang').inner_text()=='中文'
             p.goto((root/'index.html').as_uri());assert p.locator('.paper').count()==2
+            p.goto(url)
+            p.locator('#new-category').click()
+            name=p.locator('#group-name')
+            label=p.locator('label[for=group-name]')
+            gap=name.bounding_box()['y']-label.bounding_box()['y']-label.bounding_box()['height']
+            assert gap>=9, f"Category label too close to focused input: {gap}px"
+            name.fill("Nitride papers");p.locator('#apply-group').click()
+            p.locator('#category-dialog').wait_for(state='hidden')
+            assert (root/'Nitride papers').is_dir()
+            p.locator('#categories button').filter(has_text="铁电与多铁").click()
+            for cb in p.locator('#list input[type=checkbox]').all(): cb.check()
+            p.locator('#move-selected').click();p.locator('#group-target').select_option('Nitride papers')
+            p.locator('#apply-group').click();p.locator('#category-dialog').wait_for(state='hidden')
+            assert len(list((root/'Nitride papers').glob('*.pdf')))==3
+            p.locator('#rename-category').click();name.fill("Polar nitrides");p.locator('#apply-group').click()
+            p.locator('#category-dialog').wait_for(state='hidden')
+            assert len(list((root/'Polar nitrides').glob('*.pdf')))==3
+            p.reload();assert len(p.locator('.paper').all())==2
+            assert any(p.locator('.paper-title').nth(i).click() is None and p.locator('#detail textarea').input_value()=='我的笔记' for i in range(2))
             assert not err,err
             br.close()
         print('Chromium: real desktop dispatch to configured test reader, notes reload, tag edit/filter, bilingual UI, static HTML, six browser downloads and byte-identical PDF ZIP passed.')

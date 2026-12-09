@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 APP=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(APP))
-import shanhai
+from src import library as shanhai
 
 def demo_pdf(text):
     # Minimal valid one-page PDF, made in memory; no external research data.
@@ -40,8 +40,8 @@ class StudentInstall(unittest.TestCase):
         self.app=Path(tmp.name)/"程序 with spaces"
         self.root=Path(tmp.name)/"论文 library"
         self.app.mkdir()
-        for path in [APP/"shanhai.py",APP/"intake.py",*APP.glob("*.cmd")]:shutil.copy(path,self.app)
-        shutil.copytree(APP/"assets",self.app/"assets")
+        for path in [APP/"shanhai.py",*APP.glob("*.cmd")]:shutil.copy(path,self.app)
+        for name in ("src","templates"): shutil.copytree(APP/name,self.app/name)
         self.run_cli("configure","--library",str(self.root))
         self.state=self.root/".shanhai"
         self.category="铁电与多铁"
@@ -96,7 +96,7 @@ class StudentInstall(unittest.TestCase):
             with ZipFile(f) as archive:
                 self.assertEqual([archive.read(n) for n in archive.namelist()],self.contents[:1+si])
         if os.name=="nt":
-            r=subprocess.run(["cmd","/d","/c","Update Library.cmd"],cwd=self.app,input=b"\r\n",capture_output=True,timeout=30)
+            r=subprocess.run(["cmd","/d","/c","update-index.cmd"],cwd=self.app,input=b"\r\n",capture_output=True,timeout=30)
             self.assertEqual(r.returncode,0,r.stdout+r.stderr)
 
     def test_reject_changed_source_and_collision(self):
