@@ -2,10 +2,10 @@
 
 ## 山海文献库 · DeepSeek Harness 桌面插件 v0.1.0
 
-在 **插件 → 添加插件** 中粘贴下面一行，点击 **安装**，按提示启用。重新打开桌面版后，点击左侧的 **山海文献库**，首次使用时选择文献目录。无需手动下载 ZIP。
+打开 **插件 → 添加插件**，将下面整行粘贴到输入框，点 **安装 → 立即启用**。DSH 会自动获取插件，无需手动下载或解压。点击左侧的 **山海文献库**，选择文献目录。若入口尚未出现，请重启桌面版。
 
 ```text
-github:TMM-Group/ShanHai-Library#dsh-plugin
+https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/dsh-plugin.tar.gz
 ```
 
 也可以使用桌面版自带的命令。请先启动过一次桌面版，再完全退出应用后执行。
@@ -14,7 +14,7 @@ github:TMM-Group/ShanHai-Library#dsh-plugin
 dsh plugin --profile desktop add "github:TMM-Group/ShanHai-Library#dsh-plugin"
 ```
 
-**请保留 `#dsh-plugin`。** 默认分支提供独立版。普通 npm 版 `dsh` 无法管理桌面配置。首次连接建议先用几个 PDF 的副本，旧版「_文献整理」目录需要另行迁移。
+**命令中请保留 `#dsh-plugin`。** 默认分支提供独立版。普通 npm 版 `dsh` 无法管理桌面配置。首次连接建议先用几个 PDF 的副本，旧版「_文献整理」目录需要另行迁移。
 
 [插件使用指南与自定义索引](docs/DSH.md) · [English plugin instructions](README.en.md) · [山海独立版](https://github.com/TMM-Group/ShanHai-Library/tree/main)
 

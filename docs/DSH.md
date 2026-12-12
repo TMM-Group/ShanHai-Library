@@ -4,10 +4,10 @@
 
 ## 在线安装（推荐）
 
-在 DSH 桌面版打开「插件 → 添加插件」，粘贴下面一行并安装。按提示启用后重启桌面版，点击左侧「山海文献库」。如果之前取消过固定，请在「更多」中重新固定。
+在 DSH 桌面版打开「插件 → 添加插件」，粘贴下面一行，点「安装 → 立即启用」。DSH 自动获取插件，无需手动下载。点击左侧「山海文献库」。若入口未出现，重启桌面版。如果之前取消过固定，请在「更多」中重新固定。
 
 ```text
-github:TMM-Group/ShanHai-Library#dsh-plugin
+https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/dsh-plugin.tar.gz
 ```
 
 使用命令行时，先启动一次桌面版、完全退出，再使用桌面版提供的 dsh 命令。普通 npm 版 dsh 无法管理 desktop 配置。
@@ -15,6 +15,8 @@ github:TMM-Group/ShanHai-Library#dsh-plugin
 ```powershell
 dsh plugin --profile desktop add "github:TMM-Group/ShanHai-Library#dsh-plugin"
 ```
+
+命令中的 `#dsh-plugin` 指定插件分支。也可在「添加插件」中粘贴 `github:TMM-Group/ShanHai-Library#dsh-plugin`。DSH 0.2.2-rc.5 对 Git 地址默认做 5 秒连接检查。遇到「连接 GitHub 超时」或电脑未安装 Git，请用本页开头的在线安装地址。两种方式都需要网络可以访问 GitHub。
 
 Windows 常见安装路径下也可以直接调用内置命令。
 

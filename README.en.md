@@ -2,10 +2,10 @@
 
 ## DeepSeek Harness desktop plugin v0.1.0
 
-Open **Plugins → Add plugin**, paste the following source, install and enable it, then reopen the desktop app. Select **山海文献库** in the sidebar and choose an empty folder or an existing public ShanHai library.
+Open **Plugins → Add plugin**, paste the entire URL below and choose **Install → Enable now**. DSH fetches the plugin for you. Restart Desktop if the sidebar entry is missing. Select **ShanHai Library** (山海文献库) in the sidebar and choose an empty folder or an existing public ShanHai library.
 
 ```text
-github:TMM-Group/ShanHai-Library#dsh-plugin
+https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/dsh-plugin.tar.gz
 ```
 
 For command-line installation, open Desktop at least once, quit it completely, then use the CLI installed by Desktop. Keep the branch suffix. The default branch is the standalone app.
