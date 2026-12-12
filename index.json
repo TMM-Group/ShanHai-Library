@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "title": {
+    "zh": "山海文献库 · TMM Group",
+    "en": "ShanHai Library · TMM Group"
+  },
+  "plugins": [
+    {
+      "name": "dsh-shanhai-library",
+      "author": "Tang Materials Modeling Group",
+      "homepage": "https://github.com/TMM-Group/ShanHai-Library/tree/dsh-plugin#readme",
+      "keywords": [
+        "dsh-plugin",
+        "deepseek-harness",
+        "literature",
+        "pdf",
+        "bibliography",
+        "shanhai",
+        "文献管理",
+        "论文",
+        "支持材料",
+        "科研",
+        "山海"
+      ],
+      "title": {
+        "zh": "山海文献库",
+        "en": "ShanHai Library"
+      },
+      "description": {
+        "zh": "从左侧栏管理本机论文、支持材料和阅读笔记，按主题或软件检索，可选 AI 辅助归档。",
+        "en": "Open a local library from the sidebar. Manage papers, supporting information, notes, exports and optional AI filing proposals."
+      },
+      "repository": {
+        "url": "https://github.com/TMM-Group/ShanHai-Library"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHRpdGxlPlNoYW5IYWkgTGlicmFyeTwvdGl0bGU+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzExNjk1NiIvPgogIDxzdmcgeD0iMyIgeT0iMyIgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiB2aWV3Qm94PSIwIDAgMzIgMzIiPgogICAgPHBhdGggZD0ibTMgMjEgOC0xMyA2IDEwIDQtNiA4IDEwTTMgMjZxNC00IDktMXQ5LTEgOCAxIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgPC9zdmc+Cjwvc3ZnPgo=",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797083557,
+          "engines": {
+            "dsh": ">=0.2.2-0 <0.4.0-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/TMM-Group/ShanHai-Library",
+            "commit": "5e6d4532f1603e67aa2919b2e80297d4015ec23d"
+          }
+        }
+      ]
+    }
+  ]
+}
