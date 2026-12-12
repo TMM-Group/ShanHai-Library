@@ -1,5 +1,23 @@
 # <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
 
+## DeepSeek Harness desktop plugin v0.1.0
+
+Open **Plugins → Add plugin**, paste the following source, install and enable it, then reopen the desktop app. Select **山海文献库** in the sidebar and choose an empty folder or an existing public ShanHai library.
+
+```text
+github:TMM-Group/ShanHai-Library#dsh-plugin
+```
+
+For command-line installation, open Desktop at least once, quit it completely, then use the CLI installed by Desktop. Keep the branch suffix. The default branch is the standalone app.
+
+```powershell
+dsh plugin --profile desktop add "github:TMM-Group/ShanHai-Library#dsh-plugin"
+```
+
+The optional AI tool shares metadata and paths with sessions on the same host for 15 minutes after you enable access. Inspect and confirm proposals before applying them. [Plugin guide in Chinese](docs/DSH.md)
+
+## Standalone app
+
 [中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Download the student ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.zip)
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.

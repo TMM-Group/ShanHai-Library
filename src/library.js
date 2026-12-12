@@ -3,8 +3,8 @@
 const lib=JSON.parse(document.getElementById('data').textContent), papers=lib.papers;
 const byId=new Map(papers.map(p=>[p.id,p])), $=id=>document.getElementById(id);
 const prefix='shanhai.'+lib.library+'.',pageSize=25;
-function load(key, fallback){try{return JSON.parse(localStorage.getItem(prefix+key))??fallback;}catch{return fallback;}}
-function save(key,value){try{localStorage.setItem(prefix+key,JSON.stringify(value));}catch{notice(T('本次更改仅在当前页；请导出备份。','Changes are in this tab only. Export a backup.'));}}
+function load(key, fallback){if(window.shanhaiHost)return lib.prefs[key]??fallback;try{return JSON.parse(localStorage.getItem(prefix+key))??fallback;}catch{return fallback;}}
+function save(key,value){if(window.shanhaiHost){if(key!=="revision")window.shanhaiHost.save(key,value,notice);return;}try{localStorage.setItem(prefix+key,JSON.stringify(value));}catch{notice(T('本次更改仅在当前页；请导出备份。','Changes are in this tab only. Export a backup.'));}}
 function node(tag,cls='',value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
 function button(text,fn,cls=''){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;}
 function option(v,label){const x=node('option','',label);x.value=v;return x;}
@@ -18,7 +18,7 @@ const title=p=>p.title_en||p.title_zh;
 const uniq=xs=>[...new Set(xs.map(v=>v.trim()).filter(Boolean))];
 const folded=s=>String(s??'').normalize('NFKC').toLowerCase();
 function notice(msg){$('message').textContent=msg;$('message').hidden=!msg;}
-function patch(id,delta){records[id]={...rec(id),...delta,updated_at:new Date().toISOString()};save('reading',records);}
+function patch(id,delta){records[id]={...rec(id),...delta,updated_at:new Date().toISOString()};if(window.shanhaiHost){window.shanhaiHost.save('record',{id,entry:records[id]},notice);return;}save('reading',records);}
 function translate(){
  document.documentElement.lang=language==='zh'?'zh-CN':'en';$('lang').textContent=T('English','中文');
  for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(...el.dataset.t.split('|'));
@@ -80,6 +80,7 @@ function refresh(reset=false){
  renderList();detail();exportState();
 }
 async function call(action,data){
+ if(window.shanhaiHost){const result=await window.shanhaiHost.send(action,{data});return {json:async()=>result};}
  const base='http://127.0.0.1:'+lib.port;let res;
  try{res=await fetch(base+'/action/'+action,{method:'POST',headers:{'X-Library-Token':lib.token},body:JSON.stringify(data)});}
  catch{throw Error(T('请运行 open-library.cmd，并从打开的本地页面重试。','Run open-library.cmd and retry in the local page it opens.'));}
@@ -117,7 +118,7 @@ function exportState(){
  $('selection-count').textContent=T('已选 ','Selected ')+chosen.size;$('download').disabled=!chosen.size||busy;$('si-wrap').hidden=$('format').value!=='zip';
  $('export-toggle').textContent=T('导出','Export')+(chosen.size?' ('+chosen.size+')':'');$('export-toggle').setAttribute('aria-expanded',String(exporting));
 }
-function saveBlob(blob,name){const a=node('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
+async function saveBlob(blob,name){if(window.shanhaiHost)return window.shanhaiHost.export({name,text:(name.endsWith('.csv')?'\ufeff':'')+await blob.text()});const a=node('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
 const line=s=>String(s??'').replace(/[\r\n\t]+/g,' ').trim();
 function ref(p){
  const journal=p.journal||p.journal_abbr||'',arxiv=/^arxiv$/i.test(journal)||/^arxiv$/i.test(p.journal_abbr||'');
@@ -151,12 +152,12 @@ function report(rows,fmt){
 }
 $('download').onclick=async()=>{
  if(busy||!chosen.size)return;busy=true;exportState();const fmt=$('format').value,ids=[...chosen];
- try{if(fmt==='zip'){notice(T('正在本机打包…','Preparing local ZIP…'));const res=await call('zip',{ids,si:$('with-si').checked});saveBlob(await res.blob(),'ShanHai-'+ids.length+'.zip');}
- else{const rows=ids.map(id=>ref(byId.get(id)));saveBlob(new Blob([report(rows,fmt)],{type:'text/plain;charset=utf-8'}),'ShanHai-'+ids.length+'.'+fmt);
+ try{if(fmt==='zip'){notice(T('正在本机打包…','Preparing local ZIP…'));if(window.shanhaiHost){await window.shanhaiHost.export({ids,si:$('with-si').checked,name:'ShanHai-'+ids.length+'.zip'});notice('');return;}const res=await call('zip',{ids,si:$('with-si').checked});saveBlob(await res.blob(),'ShanHai-'+ids.length+'.zip');}
+ else{const rows=ids.map(id=>ref(byId.get(id)));await saveBlob(new Blob([report(rows,fmt)],{type:'text/plain;charset=utf-8'}),'ShanHai-'+ids.length+'.'+fmt);
  if(['ris','enw','bib'].includes(fmt)&&rows.some(r=>!r.authors.length)){notice(T('已导出。部分条目缺少作者，请在引用前补齐。','Exported. Some records lack authors; complete them before citing.'));return;}}
- notice(T('已导出 ','Exported ')+ids.length+T(' 篇。',' papers.'));}catch(e){notice(e.message);}finally{busy=false;exportState();}
+ if(window.shanhaiHost){notice('');return;}notice(T('已导出 ','Exported ')+ids.length+T(' 篇。',' papers.'));}catch(e){notice(e.message);}finally{busy=false;exportState();}
 };
-$('backup').onclick=()=>saveBlob(new Blob([JSON.stringify({format:'shanhai-reading',version:1,records},null,2)],{type:'application/json'}),'ShanHai-reading.json');
+$('backup').onclick=()=>saveBlob(new Blob([JSON.stringify({format:'shanhai-reading',version:1,records},null,2)],{type:'application/json'}),'ShanHai-reading.json').catch(e=>notice(e.message));
 $('restore').onclick=()=>$('upload').click();
 $('upload').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  try{const b=JSON.parse(await f.text());if(b.format!=='shanhai-reading'||b.version!==1||!b.records||typeof b.records!=='object'||Array.isArray(b.records))throw Error('Invalid backup');
@@ -228,5 +229,6 @@ $('group-form').onsubmit=async e=>{
 window.addEventListener('storage',e=>{
  if(e.key===prefix+'revision'&&load('revision','')!==lib.revision)location.reload();
 });
+if(window.shanhaiHost)window.shanhaiHost.selected=()=>chosen.size?[...chosen]:(current?[current]:[]);
 translate();refresh();
 })();

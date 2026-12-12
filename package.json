@@ -1,0 +1,62 @@
+{
+  "name": "dsh-shanhai-library",
+  "version": "0.1.0",
+  "description": "山海文献库 · ShanHai Library | Local PDF and SI library for DeepSeek Harness",
+  "license": "MIT",
+  "type": "module",
+  "icon": "./assets/shanhai-logo.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TMM-Group/ShanHai-Library.git"
+  },
+  "main": "./dsh/host.js",
+  "exports": {
+    ".": "./dsh/host.js",
+    "./client": "./dsh/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "dsh/*.js",
+    "dsh/*.py",
+    "assets/shanhai-logo.svg",
+    "templates/library.html",
+    "src/*.py",
+    "src/library.js",
+    "src/library.css",
+    "docs/DSH.md",
+    "locale/*.json"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-0 <0.4.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/dsh.test.mjs"
+  },
+  "homepage": "https://github.com/TMM-Group/ShanHai-Library/tree/dsh-plugin#readme",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "literature",
+    "pdf",
+    "bibliography",
+    "shanhai"
+  ],
+  "author": "Tang Materials Modeling Group"
+}
