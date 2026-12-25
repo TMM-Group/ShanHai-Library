@@ -12,8 +12,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: '20261225'
-      TARGET: 'd2594396c2f7d6218081fd147fc04702ee3ce3a6'
+      RELEASE_TAG: '20261226'
+      TARGET: '3b63830edd3f338cc2d798b6b278072487cd3ad4'
     steps:
       - name: Publish dated source release
         shell: bash
@@ -23,25 +23,30 @@ jobs:
             echo "Release already exists."
             exit 0
           fi
-          gh release create "$RELEASE_TAG" --target "$TARGET" --title "ShanHai Library $RELEASE_TAG" --notes-file - <<'NOTES'
-          山海文献库 20261225 版将独立版、DeepSeek Harness 侧栏插件 v0.2.0 和只读 MCP 服务合并到主仓库。
+          gh release create "$RELEASE_TAG" --target "$TARGET" --title "ShanHai Library 2.0.0 · $RELEASE_TAG" --notes-file - <<'NOTES'
+          山海文献库 2.0.0 面向材料科学与计算科研。独立版、DeepSeek Harness 侧栏插件和只读 MCP 服务共用一套本地文献数据。
           
-          ### 本次更新
+          ### 阅读与整理
           
-          - 默认本地检索正文、SI 和题录，显示命中片段及页码。支持增量索引、短语匹配、中英文术语扩展、可选 OCR 与参考文献过滤。
-          - 可选 DeepSeek 或 Kimi 扩展查询。深入分析前可预览并确认发送的片段。
-          - 直接双击分类名或按 F2 重命名文件夹。按回车保存，Esc 取消。
-          - MCP 默认提供状态、搜索与题录工具。需显式添加 `--with-excerpts` 才会返回原文片段并开放页面读取。
+          - 紧凑、标准、详细三种列表，浅色、深色或跟随系统。支持跨页勾选、固定详情、子分类、拖放和键盘操作。
+          - 课题文献夹支持一文多用。智能文献夹按保存条件重新检索。重复候选可人工合并和拆分，保留原 PDF、SI 和版本笔记。
+          - 大库按需读取摘要。阅读状态、笔记、课题和术语表存入本地库，修改时保留滚动快照。
           
-          ### 使用与升级
+          ### 检索与科研对比
           
-          **独立版**　下载下方 Source code (zip)，保留原文献目录、`.shanhai` 和本机配置。Windows 用户首次使用全文检索时运行 `enable-search.cmd`，再运行 `open-library.cmd`。已有题录功能仍可离线使用。
+          - 输入 `body:BaTiO3 AND si:MACE` 查找正文与 SI 分别命中的文章，点击证据页码查看原文。支持字段、布尔组合、年份范围、同义词和关联推荐。
+          - 一次最多对比 12 篇，整理泛函、截断能、k 点网格、超胞、机器学习势、带隙等候选值。Excel 和 Markdown 支持导出原文依据。请核对候选值的计算条件。
+          - 日常全文搜索和参数对比在本机完成。独立版可选择 DeepSeek 或 Kimi。提交 AI 检索会发送问题，发送片段前需确认。MCP 默认提供 8 个只读工具，显式启用 `--with-excerpts` 后才开放原文页与带片段的对比。
           
-          **DSH**　在「插件 → 添加插件」中粘贴下面的版本地址。旧版用户先卸载旧插件再安装，保留原文献目录。实际联调环境为 DSH 0.4.0-alpha.1，未验证正式版桌面界面。
+          ### 安装与升级
+          
+          **独立版**　升级前导出阅读记录，关闭应用，备份整个文献目录（含 `.shanhai` 或原定制版 `data`）与配置。将 Source code (zip) 解压到新的程序目录。Windows 用户可运行 `enable-search.cmd`，再运行 `open-library.cmd`。
+          
+          **DSH**　在「插件 → 添加插件」粘贴下面地址。已有旧版时请备份并先卸载旧插件，保留原文献库。也可继续使用主分支或兼容分支 `dsh-plugin` 安装。已测试 DSH 0.4.0-alpha.1 运行时及侧栏桥接。定制版库的目录整理和重建索引请在原独立版中完成。
           
           ```text
-          https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261225.tar.gz
+          https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261226.tar.gz
           ```
           
-          [本地搜索及 MCP 设置](https://github.com/TMM-Group/ShanHai-Library/blob/20261225/docs/Search-MCP.md) · [DSH 侧栏安装](https://github.com/TMM-Group/ShanHai-Library/blob/20261225/docs/DSH.md) · [Windows 和 Ubuntu 测试](https://github.com/TMM-Group/ShanHai-Library/actions/runs/51781297519)
+          [科研工作台指南](https://github.com/TMM-Group/ShanHai-Library/blob/20261226/docs/Studio.md) · [全文检索和 MCP](https://github.com/TMM-Group/ShanHai-Library/blob/20261226/docs/Search-MCP.md) · [DSH 安装](https://github.com/TMM-Group/ShanHai-Library/blob/20261226/docs/DSH.md) · [Windows 与 Ubuntu 测试](https://github.com/TMM-Group/ShanHai-Library/actions/runs/51832335386)
           NOTES
