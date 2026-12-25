@@ -7,7 +7,7 @@ sys.path.insert(0,str(APP/"tests"))
 from test_library import demo_pdf
 from browser_studio import check_studio
 with tempfile.TemporaryDirectory() as tmp:
-    base=Path(tmp);app=base/'program 中文';root=base/'library student';app.mkdir()
+    base=Path(tmp).resolve();app=base/'program 中文';root=base/'library student';app.mkdir()
     shutil.copy(APP/'shanhai.py',app/'shanhai.py')
     for name in ('src','templates'): shutil.copytree(APP/name,app/name)
     with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]

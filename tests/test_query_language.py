@@ -17,7 +17,7 @@ class PaperSearch(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        root=Path(temp.name)
+        root=Path(temp.name).resolve()
         self.catalog=root/"catalog.json"
         self.db=root/"pages.sqlite"
         self.rows=[

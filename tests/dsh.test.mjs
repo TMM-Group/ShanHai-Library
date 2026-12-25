@@ -215,7 +215,12 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(saved.records[second].note,'PRIVATE')
   await call('grant',{key:legacy.key,enable:true})
   const details = await agent('search',{query:second})
-  assert.equal(details.papers[0].docs[0].path,join(custom,mainPath))
+  // Windows runners can expose the temporary directory through a DOS 8.3 alias.
+  // Compare the actual file identities rather than the two path spellings.
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', [
+    '-I','-B','-c','import os, sys; sys.exit(0 if os.path.samefile(*sys.argv[1:3]) else 1)',
+    details.papers[0].docs[0].path, join(custom,mainPath)
+  ], {windowsHide:true})
   assert.ok(!JSON.stringify(details).includes('PRIVATE'))
   await assert.rejects(agent('inbox'),/定制库/)
   for (const op of ['group','preview','apply'])

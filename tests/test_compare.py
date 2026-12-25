@@ -19,7 +19,7 @@ class Comparison(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.a, self.b, self.si = "a"*20, "b"*20, "c"*20
         self.rows = [
             dict(id=self.a, title_en="Switching BaTiO3", docs=[dict(id=self.a), dict(id=self.si)]),

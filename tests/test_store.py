@@ -13,7 +13,7 @@ class Store(unittest.TestCase):
     def setUp(self):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
-        self.data = Path(root.name)
+        self.data = Path(root.name).resolve()
         self.store = ResearchStore(self.data)
         self.catalog = self.data / "catalog.json"
         self.a = dict(id="a", doi="10.1000/one", title_en="BaTiO3 polarization switching under strain",
