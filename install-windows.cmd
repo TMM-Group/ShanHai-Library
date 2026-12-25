@@ -6,7 +6,7 @@ set "SRC=%~dp0plugin"
 if not exist "%SRC%\package.json" set "SRC=%~dp0."
 if not exist "%SRC%\dsh\host.js" goto missing
 if not defined LOCALAPPDATA goto missing
-set "DST=%LOCALAPPDATA%\ShanHai-Library\dsh-shanhai-library-0.2.0"
+set "DST=%LOCALAPPDATA%\ShanHai-Library\dsh-shanhai-library-2.0.0"
 set "DSHCLI="
 for %%D in ("%LOCALAPPDATA%\Programs\DeepSeek Harness" "%LOCALAPPDATA%\Programs\DeepSeekHarness" "%LOCALAPPDATA%\Programs\deepseek-harness" "%ProgramFiles%\DeepSeek Harness" "%LOCALAPPDATA%\DeepSeek Harness" "%ProgramFiles%\DeepSeekHarness") do (
   if not defined DSHCLI if exist "%%~D\resources\runtime\cli\bin\dsh.cmd" set "DSHCLI=%%~D\resources\runtime\cli\bin\dsh.cmd"
@@ -22,10 +22,10 @@ for %%D in (assets dsh src templates locale docs) do (
   if not exist "%DST%\%%D" mkdir "%DST%\%%D"
   if not exist "%DST%\%%D" goto failed
 )
-for %%F in (package.json cordis.patch.yml LICENSE assets\shanhai-logo.svg dsh\host.js dsh\client.js dsh\frame.js dsh\worker.py src\__init__.py src\library.py src\grouping.py src\intake.py src\library.css src\library.js src\search.js src\local_search.py src\search_paths.py src\topic_vectors.py src\fulltext_index.py src\search_service.py src\search_ai.py src\mcp_server.py shanhai.py requirements-search.txt docs\Search-MCP.md templates\library.html locale\zh.json locale\en.json docs\DSH.md) do (
+for %%F in (package.json cordis.patch.yml LICENSE assets\shanhai-logo.svg dsh\host.js dsh\client.js dsh\frame.js dsh\worker.py src\__init__.py src\library.py src\grouping.py src\intake.py src\library.css src\library.js src\search.js src\local_search.py src\search_paths.py src\topic_vectors.py src\fulltext_index.py src\search_service.py src\search_ai.py src\mcp_server.py shanhai.py requirements-search.txt docs\Search-MCP.md templates\library.html locale\zh.json locale\en.json docs\DSH.md src\workspace.py src\subfolders.py src\query_language.py src\research_store.py src\comparison.py src\comparison.js src\comparison.css src\studio.js src\studio.css docs\Studio.md) do (
   if not exist "%SRC%\%%F" goto missing
 )
-for %%F in (package.json cordis.patch.yml LICENSE assets\shanhai-logo.svg dsh\host.js dsh\client.js dsh\frame.js dsh\worker.py src\__init__.py src\library.py src\grouping.py src\intake.py src\library.css src\library.js templates\library.html locale\zh.json locale\en.json docs\DSH.md) do (
+for %%F in (package.json cordis.patch.yml LICENSE assets\shanhai-logo.svg dsh\host.js dsh\client.js dsh\frame.js dsh\worker.py src\__init__.py src\library.py src\grouping.py src\intake.py src\library.css src\library.js src\search.js src\local_search.py src\search_paths.py src\topic_vectors.py src\fulltext_index.py src\search_service.py src\search_ai.py src\mcp_server.py shanhai.py requirements-search.txt docs\Search-MCP.md templates\library.html locale\zh.json locale\en.json docs\DSH.md src\workspace.py src\subfolders.py src\query_language.py src\research_store.py src\comparison.py src\comparison.js src\comparison.css src\studio.js src\studio.css docs\Studio.md) do (
   copy /b /y "%SRC%\%%F" "%DST%\%%F" >nul
   if errorlevel 1 goto failed
 )

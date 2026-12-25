@@ -61,8 +61,13 @@ window.__ModuleLoader__.load({
           return r.value.data
         }
         const css = `
-    .sh-dsh {display:flex;flex-direction:column;isolation:isolate;box-sizing:border-box;height:100%;width:100%;min-height:0;min-width:0;overflow:hidden;background:#f6f8f5;color:#203e34;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
-    .sh-dsh *{box-sizing:border-box}
+    .sh-dsh {display:flex;flex-direction:column;isolation:isolate;container-type:inline-size;box-sizing:border-box;height:100%;width:100%;min-height:0;min-width:0;overflow:hidden;background:#f6f8f5;color:#203e34;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+    .sh-dsh *{box-sizing:border-box;max-width:100%}
+    .sh-dsh .row-sh,.sh-dsh .panel-sh,.sh-dsh iframe{min-width:0}
+    .sh-dsh .bar-sh,.sh-dsh .alert-sh,.sh-dsh .banner-sh{flex:0 0 auto;max-height:24%;overflow:auto}
+    .sh-dsh .banner-sh{overflow-wrap:anywhere}
+    .sh-dsh .body-sh,.sh-dsh .inner-sh{overflow-wrap:anywhere}
+    .sh-dsh iframe{display:block;width:100%;height:0;overflow:hidden}
     .sh-dsh button,.sh-dsh input,.sh-dsh textarea{appearance:none;background:#fff;color:#193c31;border:1px solid #d3dfd9;border-radius:7px;padding:7px 13px;font:inherit}
     .sh-dsh button{cursor:pointer;white-space:nowrap}
     .sh-dsh button:hover{background:#e7f3ed;border-color:#99beaf}
@@ -92,6 +97,13 @@ window.__ModuleLoader__.load({
     .sh-dsh textarea{width:100%;resize:vertical;font:13px/1.6 monospace}
     .sh-dsh iframe{border:0;min-height:0;flex:1;width:100%;background:white}
     .sh-dsh .banner-sh{background:#e6f4ee;color:#175941;padding:8px 14px;overflow-wrap:anywhere}
+    @container (max-width:580px){
+      .sh-dsh .bar-sh{gap:5px;padding:6px;min-height:0}
+      .sh-dsh .bar-sh span{display:none}
+      .sh-dsh .bar-sh button{padding:4px 7px}
+      .sh-dsh .body-sh,.sh-dsh .inner-sh,.sh-dsh .intro-sh{padding:12px}
+      .sh-dsh button{white-space:normal}
+    }
     @media(max-width:680px){.sh-dsh .inner-sh,.sh-dsh .intro-sh{padding:20px}.sh-dsh .body-sh{padding:14px}.sh-dsh .bar-sh span{display:none}}
     `
         function Panel() {
@@ -109,7 +121,14 @@ window.__ModuleLoader__.load({
           const [selected, setSelected] = React.useState([])
           const frame = React.useRef(null),
             alive = React.useRef(true)
-          const ask = (op, rest = {}) => call({ op, key: lib?.key, ...rest })
+          const ask = async (op, rest = {}) => {
+            const result = await call({ op, key: lib?.key, ...rest })
+            if (result?.encoding !== 'json' || !result.ticket) return result
+            const parts = []
+            for (let part = 0; part < result.parts; part++)
+              parts.push(await call({ op: 'part', ticket: result.ticket, part }))
+            return JSON.parse(parts.join(''))
+          }
           async function perform(label, fn) {
             setBusy(label)
             setError('')
@@ -138,7 +157,9 @@ window.__ModuleLoader__.load({
             setLib(result)
             setUntil(result.until || 0)
             setMode('library')
-            if (!result.count)
+            if (result.filesReadOnly)
+              setNotice('已连接定制库。课题与笔记会同步保存，更新索引和整理文件请使用原程序。')
+            else if (!result.count)
               setNotice('把已命名的 PDF 放入分类目录，再点「更新索引」。未整理的 PDF 请放进 Inbox。')
           }
           function init() {
@@ -184,7 +205,7 @@ window.__ModuleLoader__.load({
                 if (msg.op === 'export') setNotice('已保存到 ' + reply.value)
               } catch (e) {
                 reply.error = e.message
-                setError(e.message)
+                if (msg.op !== 'lookup') setError(e.message)
               }
               if (frame.current?.contentWindow === win) win.postMessage(reply, '*')
             }
@@ -256,7 +277,7 @@ window.__ModuleLoader__.load({
                     btn('选择目录', choose),
                   ),
                   text(
-                    '连接时会更新 index.html 和 .shanhai 索引。新库会创建 Inbox 和 11 个学科分类。',
+                    '标准库连接时会更新 index.html 和 .shanhai 索引，新库会创建 Inbox 和 11 个学科分类。已有定制库请选择含 shanhai-library/data/catalog.json 的文献根目录或其中的 shanhai-library 文件夹。',
                     'fine-sh',
                   ),
                   line(),
@@ -272,6 +293,7 @@ window.__ModuleLoader__.load({
                       : null,
                   ),
                   text(reader || '当前使用系统默认阅读器。', 'fine-sh'),
+                  text('选择福昕、Adobe Acrobat 或 SumatraPDF 后可从命中页跳转。默认阅读器可能仅打开文件。', 'fine-sh'),
                   line(),
                   row(
                     btn(
@@ -308,7 +330,9 @@ window.__ModuleLoader__.load({
             return section(
               'AI 助手',
               text(
-                '开启后，本机此 DSH 配置下的会话可在 15 分钟内检索题录、全文命中页和文件路径，并提交归档草案。模型可能收到查询结果和经你授权读取的 PDF 内容。请先选择可信工作区。',
+                '开启后，本机此 DSH 配置下的会话可在 15 分钟内检索题录、标签、全文命中页和文件路径' +
+                  (lib.filesReadOnly ? '。' : '，并提交归档草案。') +
+                  '此授权不会提供阅读笔记、课题夹或保存的检索。模型可能收到查询结果和经你授权读取的 PDF 内容。请先选择可信工作区。',
               ),
               row(
                 btn(
@@ -330,70 +354,72 @@ window.__ModuleLoader__.load({
               grant
                 ? row(
                     btn('检索文献', () => start('search')),
-                    btn('整理 Inbox', () => start('file')),
+                    lib.filesReadOnly ? null : btn('整理 Inbox', () => start('file')),
                     selected.length
                       ? btn('分析 ' + selected.length + ' 篇', () => start('compare'))
                       : null,
-                    selected.length ? btn('补齐题录', () => start('review')) : null,
+                    !lib.filesReadOnly && selected.length ? btn('补齐题录', () => start('review')) : null,
                   )
                 : null,
-              line(),
-              h('h2', null, '核对归档与题录修改'),
-              text('读取智能体提交的草案，或粘贴山海格式的 JSON。预览后才能应用。'),
-              row(
-                btn('读取草案', () =>
-                  perform('正在读取…', async () => {
-                    const draft = await ask('draft')
-                    if (!draft) throw Error('暂未收到草案。请先在对话中让智能体调用 propose。')
-                    setPlan(JSON.stringify(draft, null, 2))
-                    setPreview(null)
-                  }),
-                ),
-                btn('预览变更', () =>
-                  perform('正在核对文件与目标位置…', async () =>
-                    setPreview(await ask('preview', { plan: JSON.parse(plan) })),
+              ...(lib.filesReadOnly ? [] : [
+                line(),
+                h('h2', null, '核对归档与题录修改'),
+                text('读取智能体提交的草案，或粘贴山海格式的 JSON。预览后才能应用。'),
+                row(
+                  btn('读取草案', () =>
+                    perform('正在读取…', async () => {
+                      const draft = await ask('draft')
+                      if (!draft) throw Error('暂未收到草案。请先在对话中让智能体调用 propose。')
+                      setPlan(JSON.stringify(draft, null, 2))
+                      setPreview(null)
+                    }),
+                  ),
+                  btn('预览变更', () =>
+                    perform('正在核对文件与目标位置…', async () =>
+                      setPreview(await ask('preview', { plan: JSON.parse(plan) })),
+                    ),
                   ),
                 ),
-              ),
-              h('textarea', {
-                'aria-label': '归档计划',
-                style: { marginTop: 12 },
-                rows: 6,
-                value: plan,
-                placeholder: '{"files": [], "papers": []}',
-                onChange: (e) => {
-                  setPlan(e.target.value)
-                  setPreview(null)
-                },
-              }),
-              preview
-                ? h(
-                    'div',
-                    null,
-                    h(
-                      'pre',
+                h('textarea', {
+                  'aria-label': '归档计划',
+                  style: { marginTop: 12 },
+                  rows: 6,
+                  value: plan,
+                  placeholder: '{"files": [], "papers": []}',
+                  onChange: (e) => {
+                    setPlan(e.target.value)
+                    setPreview(null)
+                  },
+                }),
+                preview
+                  ? h(
+                      'div',
                       null,
-                      JSON.stringify({ files: preview.files, papers: preview.papers }, null, 2),
-                    ),
-                    btn(
-                      '确认应用以上变更',
-                      () =>
-                        perform('正在应用…', async () => {
-                          const stats = await ask('apply', {
-                            plan: JSON.parse(plan),
-                            token: preview.token,
-                          })
-                          setPlan('')
-                          setPreview(null)
-                          await load()
-                          setNotice(
-                            '已移动 ' + stats.moved + ' 个文件，更新 ' + stats.reviewed + ' 条题录。',
-                          )
-                        }),
-                      true,
-                    ),
-                  )
-                : null,
+                      h(
+                        'pre',
+                        null,
+                        JSON.stringify({ files: preview.files, papers: preview.papers }, null, 2),
+                      ),
+                      btn(
+                        '确认应用以上变更',
+                        () =>
+                          perform('正在应用…', async () => {
+                            const stats = await ask('apply', {
+                              plan: JSON.parse(plan),
+                              token: preview.token,
+                            })
+                            setPlan('')
+                            setPreview(null)
+                            await load()
+                            setNotice(
+                              '已移动 ' + stats.moved + ' 个文件，更新 ' + stats.reviewed + ' 条题录。',
+                            )
+                          }),
+                        true,
+                      ),
+                    )
+                  : null,
+              ]),
             )
           }
           return h(
@@ -406,7 +432,7 @@ window.__ModuleLoader__.load({
                   { className: 'row-sh bar-sh' },
                   h('span', { title: connected }, connected),
                   lib.issueCount ? btn('待核对 ' + lib.issueCount, () => go('issues')) : null,
-                  btn('更新索引', () => perform('正在更新…', () => load())),
+                  btn(lib.filesReadOnly ? '刷新题录' : '更新索引', () => perform('正在更新…', () => load())),
                   btn('设置', () => {
                     setPath(connected)
                     go('settings')
@@ -467,9 +493,9 @@ window.__ModuleLoader__.load({
             lib
               ? h('iframe', {
                   ref: frame,
-                  title: '山海文献列表',
-                  sandbox: 'allow-scripts allow-forms',
-                  style: { display: mode === 'library' ? 'block' : 'none' },
+                  title: '山海文献库 · 本地检索与研究工作台',
+                  sandbox: 'allow-scripts allow-forms allow-downloads',
+                  style: { display: mode === 'library' ? 'block' : 'none', minHeight: 0, minWidth: 0 },
                   srcDoc: lib.html,
                 })
               : null,

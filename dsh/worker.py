@@ -1,15 +1,16 @@
-"""Single request over stdin/stdout. No web server or arbitrary shell command."""
+"""Local stdio bridge. A panel can reuse a worker for a single selected library."""
 
 import contextlib
+import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import subprocess
 import sys
 import tempfile
-import unicodedata
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP))
@@ -17,6 +18,95 @@ from src import library as lib, grouping, intake
 
 CONFIG = Path(sys.argv[1]) if __name__ == "__main__" else None
 STATE = "dsh-preferences.json"
+_service = None
+
+
+def library_paths(selected, expected=False):
+    """Recognize the existing custom catalogue, without importing its application."""
+    require(resolve_root(selected) == selected, "文献目录已改变，请重新选择。")
+    direct = selected.name.casefold() == "shanhai-library" and (
+        (selected / "data").exists() or expected
+    )
+    root = selected.parent if direct else selected
+    data = (selected if direct else selected / "shanhai-library") / "data"
+    if not expected and not direct and ((root / ".shanhai/catalog.json").is_file() or not data.exists()):
+        guard(root)
+        return root, None
+    require(root.parent != root and root != Path.home().resolve(), "请使用独立的文献目录。")
+    for p in (root, data.parent, data):
+        require(p.is_dir() and not grouping.redirected(p), "定制库目录已改变，请重新选择。")
+    for p in data.glob("*"):
+        require(not grouping.redirected(p), "定制库含重定向路径，已停止操作：" + p.name)
+    require((data / "catalog.json").is_file(), "未找到定制库题录，已停止操作。")
+    return root, data
+
+
+def custom_rows(data):
+    from src.workspace import catalog
+
+    rows = list(catalog(data).values())
+    for row in rows:
+        require(isinstance(row.get("documents"), list), "定制库题录格式不兼容。")
+        for doc, original in zip(row["docs"], row["documents"]):
+            rel = Path(doc["path"])
+            require(not rel.anchor and ".." not in rel.parts and ":" not in doc["path"]
+                    and rel.suffix.casefold() == ".pdf", "定制库 PDF 路径无效。")
+            doc.update(stamp=original.get("file_stamp"), sha256=original.get("sha256"))
+    return rows
+
+
+class CustomPanel:
+    def __init__(self, root, data):
+        from src import search_paths
+        search_paths.use(root, data)
+        from src import local_search
+        self.root, self.custom = root, data
+        self.search = local_search.Search()
+
+    def handle(self, op, params):
+        from src import workspace
+        if op == "find":
+            return self.search.find(params)
+        if op == "evidence":
+            return self.search.evidence(params)
+        if op == "children":
+            prefix = params["path"] + "/"
+            paths = (doc["path"] for row in workspace.catalog(self.custom).values() for doc in row["docs"])
+            items = {prefix + p[len(prefix):].split("/")[0] for p in paths
+                     if p.startswith(prefix) and "/" in p[len(prefix):]}
+            return {"items": sorted(items, key=str.casefold)}
+        return workspace.service(self.custom, op, params)
+
+
+def service_for(root, custom=None):
+    # Search paths are scoped to one interpreter. The host restarts on library changes.
+    global _service
+    if _service is None:
+        from src.search_service import Service
+        _service = CustomPanel(root, custom) if custom else Service(root)
+    require(_service.root == root and getattr(_service, "custom", None) == custom, "文献库已切换，请刷新后重试。")
+    return _service
+
+
+def open_pdf(root, doc, cfg, page):
+    path = lib.physical(root, doc)
+    if page is not None:
+        require(type(page) is int and 1 <= page < 500000, "页码无效。")
+        reader = Path(cfg.get("reader") or "").expanduser()
+        if reader.is_file():
+            name = reader.name.casefold()
+            if name in {"foxitpdfreader.exe", "foxitreader.exe", "foxitpdfeditor.exe",
+                        "acrord32.exe", "acrobat.exe"}:
+                subprocess.Popen([str(reader), "/A", f"page={page}", str(path)])
+                return True
+            if name == "sumatrapdf.exe":
+                subprocess.Popen([str(reader), "-page", str(page), str(path)])
+                return True
+            if name in {"evince", "okular"}:
+                subprocess.Popen([str(reader), "-p", str(page), str(path)])
+                return True
+    lib.desktop("open", path, cfg)
+    return True
 
 
 def require(condition, message):
@@ -130,38 +220,25 @@ def reader_dialog():
         window.destroy()
 
 
-def library_page(papers, identity, root, messages):
-    groups = grouping.categories(root)
+def library_page(papers, identity, root, messages, custom=None):
+    groups = (sorted({p["category"] for p in papers if p.get("category")})
+              if custom else grouping.categories(root))
     # Always compose from shipped templates, never execute the user's index.html.
+    from src.workspace import compact, render
     payload = dict(
         library=identity["id"],
-        papers=papers,
+        papers=[compact(row) for row in papers],
         categories=groups,
-        revision=grouping.revision(papers, groups),
-        prefs=lib.read_json(root / ".shanhai" / STATE, {}),
+        revision=identity["id"] if custom else grouping.revision(papers, groups),
+        filesReadOnly=bool(custom),
+        prefs=lib.read_json((custom or root / ".shanhai") / STATE, {}),
     )
-    for paper in papers:
-        paper["docs"] = [
-            {k: d[k] for k in ("id", "path", "role", "missing") if k in d} for d in paper["docs"]
-        ]
-    page = (APP / "templates/library.html").read_text("utf8")
-    css = (APP / "src/library.css").read_text("utf8") + """
-    .detail-section{display:block}
-    :root{font-size:15px;--nav:194px;--info:36%}
-    @media(max-width:1120px){.brand span{display:none} .search select{max-width:125px}}
-    @media(max-width:650px){.brand h1{font-size:16px}.end{gap:4px}header{gap:5px;padding:0 6px}}
-    """
-    code = (APP / "dsh/frame.js").read_text("utf8") + "\n" + (APP / "src/library.js").read_text("utf8")
-    code = code.replace("/* SEARCH_SCRIPT */", (APP / "src/search.js").read_text("utf8"))
-    page = page.replace("/* APP_STYLE */", css).replace("/* APP_SCRIPT */", code)
-    encoded = (
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-        .replace("<", "\\u003c")
-        .replace("&", "\\u0026")
-    )
-    page = page.replace("__LIBRARY_JSON__", encoded)
+    # Reading records now live in the per-library store. Do not embed stale notes.
+    payload["prefs"].pop("reading", None)
+    page = render(payload, frame=True)
     return dict(
         html=page,
+        filesReadOnly=bool(custom),
         count=len(papers),
         issues=messages[:100],
         issueCount=len(messages),
@@ -194,11 +271,8 @@ def export_file(root, rows, data):
         path.unlink(missing_ok=True)
 
 
-def agent_read(root, rows, data):
+def agent_read(root, rows, data, custom=None):
     # The host checks a short-lived grant before forwarding agent requests.
-    def fold(x):
-        return unicodedata.normalize("NFKC", str(x)).casefold()
-
     if data["op"] == "inbox":
         files = intake.source_files(root)
         start = max(0, int(data.get("offset", 0)))
@@ -210,48 +284,49 @@ def agent_read(root, rows, data):
                 for p in files[start : start + 12]
             ],
         )
-    terms = fold(data.get("query", "")).split()
-    full = {}
-    if terms and (root / ".shanhai/fulltext.sqlite3").is_file():
-        from src.search_service import Service
-        service = Service(root)
-        try:
-            result = service.handle("find", {"q": data["query"], "si": True})
-            full = result["matches"]
-        except ValueError:
-            pass  # The metadata search still works if the PDF index is unavailable.
-    records = lib.read_json(root / ".shanhai" / STATE, {}).get("reading", {})
+    from src.research_store import ResearchStore
+    state = ResearchStore(custom or root / ".shanhai", readonly=True).handle("state", {})
+    records = state["records"]
+    query = data.get("query", "")
+    require(isinstance(query, str) and len(query) <= 360, "检索词过长或无效。")
+    query = query.strip()
+    target = state["aliases"].get(query, query)
+    exact = bool(re.fullmatch(r"[a-f0-9]{20}", target)) or (custom is not None and any(p["id"] == target for p in rows))
+    service = service_for(root, custom)
+    result = service.search.find({"q": query, "si": True}) if query and not exact else {}
+    full = result.get("matches", {})
+    qualified = set(result.get("metadata", ())) | full.keys()
     matches = []
     for row in rows:
-        info = {k: row[k] for k in ("id", "category", *lib.TEXT_FIELDS, *lib.LIST_FIELDS) if k in row}
-        for field in ("tags", "software"):
-            if field in records.get(row["id"], {}):
-                info[field] = records[row["id"]][field]
-        info["docs"] = (
-            [
-                dict(
-                    id=d["id"],
-                    role=d["role"],
-                    path=str(lib.physical(root, d)) if not d.get("missing") else None,
-                )
-                for d in row["docs"]
-            ]
-            if data.get("query") == row["id"]
-            else [
-                dict(id=d["id"], role=d["role"], path=d["path"], missing=bool(d.get("missing")))
-                for d in row["docs"]
-            ]
-        )
-        text = fold(json.dumps(info, ensure_ascii=False))
-        if row["id"] in full or all(t in text for t in terms):
-            matches.append(info)
+        pid = row["id"]
+        if pid in state["aliases"] or (exact and pid != target):
+            continue
+        if query and not exact and pid not in qualified:
+            continue
+        # Never feed notes, saved questions, projects, custom dictionaries or raw
+        # evidence back to a model. Limit the grant to public citation fields and tags.
+        reading = records.get(pid, {})
+        labels = {k: reading.get(k, row.get(k, [])) for k in ("tags", "software")}
+        matches.append((row, labels))
+    matches.sort(key=lambda item: -full.get(item[0]["id"], 0))
     offset = max(0, int(data.get("offset", 0)))
-    batch = matches[offset : offset + 8]
+    batch = []
+    for row, labels in matches[offset : offset + 8]:
+        info = {k: row[k] for k in ("id", "category", *lib.TEXT_FIELDS, "authors")
+                if k in row and k != "evidence"}
+        info.update(labels)
+        info["docs"] = [
+            dict(id=d["id"], role=d["role"], missing=bool(d.get("missing")),
+                 path=((str(lib.physical(root, d)) if not d.get("missing") else None)
+                       if exact else d["path"]))
+            for d in row["docs"]
+        ]
+        batch.append(info)
     if full:
         hits = service.handle("evidence", {"key": result["key"], "ids": [p["id"] for p in batch]})
         for paper in batch:
             paper["hits"] = [
-                {k: v for k, v in hit.items() if k != "text"}
+                {k: hit[k] for k in ("doc", "page", "si", "refs", "ocr") if k in hit}
                 for hit in hits.get(paper["id"], [])
             ]
     return dict(count=len(matches), papers=batch)
@@ -323,13 +398,22 @@ def dispatch(request):
         require(Path(request["path"]).is_absolute(), "请输入绝对路径，或使用「选择目录」。")
         cfg["library"] = str(resolve_root(Path(request["path"])))
     require(cfg.get("library"), "请先连接文献目录。")
-    root = Path(cfg["library"])
-    require(resolve_root(root) == root, "文献目录已改变，请重新选择。")
-    guard(root)
-    state = root / ".shanhai"
+    root, custom = library_paths(Path(cfg["library"]), op != "choose" and cfg.get("custom"))
+    state = custom or root / ".shanhai"
+    if custom:
+        identity = {"id": hashlib.sha256(os.path.normcase(str(custom)).encode()).hexdigest()[:24]}
+        if op in ("choose", "load"):
+            page = library_page(custom_rows(custom), identity, root, [], custom)
+            cfg["custom"] = True
+            lib.write_json(CONFIG, cfg)
+            return page
+        require(op in ("lookup", "prefs", "search", "open", "reveal", "export"),
+                "定制库仅支持读取文献和管理工作台，请在原程序中更新索引、移动或修改题录。")
+    else:
+        cfg.pop("custom", None)
     c = {**lib.DEFAULT, **cfg}
     # A standalone copy can use a custom port, retained when regenerating its offline page.
-    if (root / "index.html").exists():
+    if not custom and op in ("choose", "load", "group", "apply") and (root / "index.html").exists():
         with (root / "index.html").open("rb") as index:
             index.seek(max(0, (root / "index.html").stat().st_size - 70000))
             port = re.search(rb'"port":(\d+),"categories":', index.read())
@@ -341,25 +425,34 @@ def dispatch(request):
         if op == "choose":
             lib.write_json(CONFIG, cfg)
         return library_page(rows, identity, root, log.getvalue().splitlines()[:-1])
-    identity = lib.read_json(state / "identity.json", {})
+    if not custom:
+        identity = lib.read_json(state / "identity.json", {})
     require(identity.get("id") and request.get("key") == identity["id"], "文献库已切换，请刷新后重试。")
     if op == "lookup":
-        from src.search_service import Service
-
+        from src import workspace
         data = request["data"]
         operation, params = data["op"], data["request"]
-        require(operation in ("find", "evidence", "status"), "仅支持本地搜索。")
-        service = Service(root)
+        require(isinstance(operation, str) and isinstance(params, dict), "请求无效。")
+        require(operation in ("find", "evidence", "status", *workspace.EXTRA)
+                and operation != "compare-ai", "侧栏只支持本地工作台操作。")
+        service = service_for(root, custom)
+        from src import local_search
         if operation == "status":
-            from src import local_search
             return dict(local_search.status(), available=False, running=False, failed=False)
-        # One worker per request. Reconstruct results from local criteria only.
+        if operation == "find" and not local_search.DB.is_file():
+            return service.search.find({**params, "metadataOnly": True})
         if operation == "evidence":
-            params["key"] = service.handle("find", params["criteria"])["key"]
+            # Reuse the exact query for paging. Rebuild once after idle eviction.
+            with service.search.lock:
+                present = any(r[0]["key"] == params.get("key") for r in service.search.cache.values())
+            if not present and isinstance(params.get("criteria"), dict):
+                params = {**params, "key": service.search.find(params["criteria"])["key"]}
         return service.handle(operation, params)
     if op in ("search", "inbox"):
-        return agent_read(root, lib.read_json(state / "catalog.json", []), request)
-    with lib.locked(root):
+        from src.workspace import catalog
+        rows = custom_rows(custom) if custom else catalog(state).values() if op == "search" else ()
+        return agent_read(root, rows, request, custom)
+    with (contextlib.nullcontext() if custom else lib.locked(root)):
         if op == "prefs":
             key = request["field"]
             require(
@@ -371,7 +464,7 @@ def dispatch(request):
                     "nav-open",
                     "info-open",
                     "left-grip",
-                    "right-grip",
+                    "right-grip", "theme", "density", "search", "folded",
                 ),
                 "设置项无效",
             )
@@ -382,12 +475,16 @@ def dispatch(request):
                     re.fullmatch("[a-f0-9]{20}", change["id"]) and isinstance(change["entry"], dict),
                     "阅读记录无效",
                 )
-                prefs.setdefault("reading", {})[change["id"]] = change["entry"]
+                service_for(root, custom).handle("write", {"records": {change["id"]: change["entry"]}, "brief": True})
+                return True
+            elif key == "reading":
+                service_for(root, custom).handle("write", {"records": request["value"], "brief": True})
+                return True
             else:
                 prefs[key] = request["value"]
             lib.write_json(state / STATE, prefs)
             return True
-        rows = lib.read_json(state / "catalog.json", [])
+        rows = custom_rows(custom) if custom else lib.read_json(state / "catalog.json", [])
         if op == "group":
 
             def publish(updated, groups):
@@ -400,6 +497,10 @@ def dispatch(request):
                 (d for row in rows for d in row["docs"] if d["id"] == request["data"]["id"]), None
             )
             require(doc, "未找到这份 PDF，请刷新。")
+            if op == "open":
+                if custom and c.get("reader"):
+                    require(not Path(c["reader"]).resolve().is_relative_to(root), "请选择库外的 PDF 阅读器。")
+                return open_pdf(root, doc, c, request["data"].get("page"))
             lib.desktop(op, lib.physical(root, doc), c)
             return True
         if op == "export":
@@ -429,8 +530,17 @@ def dispatch(request):
     return dict(moved=len(moved), reviewed=len(edits))
 
 
-if __name__ == "__main__":
+def reply(raw):
     try:
-        print(json.dumps(dict(ok=True, value=dispatch(json.load(sys.stdin))), ensure_ascii=False))
+        value = dispatch(json.loads(raw))
+        return dict(ok=True, value=value)
     except Exception as error:
-        print(json.dumps(dict(ok=False, error=str(error)), ensure_ascii=False))
+        return dict(ok=False, error=str(error))
+
+
+if __name__ == "__main__":
+    stream = sys.argv[2:] == ["--session"]
+    for raw in (sys.stdin.buffer if stream else [sys.stdin.buffer.read()]):
+        packet = json.dumps(reply(raw), ensure_ascii=False, separators=(",", ":"))
+        sys.stdout.buffer.write(packet.encode("utf8") + b"\n")
+        sys.stdout.buffer.flush()

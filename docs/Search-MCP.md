@@ -1,4 +1,4 @@
-# 山海文献库 · 本地搜索和 MCP
+# 山海 2.0.0 · 本地搜索与 MCP
 
 ## 第一次使用
 
@@ -12,7 +12,7 @@ python shanhai.py update
 python shanhai.py open
 ```
 
-3. 首次逐页解析可能耗时较长。搜索设置显示已索引 PDF 数和页数。以后打开或更新时按变化增量处理。只打开静态 HTML 时，需要本机服务运行才能查询 PDF。服务未启动时仍可查询题录。
+3. 首次逐页解析可能耗时较长。搜索设置显示已索引 PDF 数和页数。以后打开或更新时按变化增量处理。只打开静态 HTML 时，需要本机服务运行才能查询 PDF。服务未启动时仅能使用已加载的题录。
 4. 在 DSH 侧栏选择同一文献根目录。侧栏只查询已有的本地索引，更新全文请运行独立版。侧栏的智能体授权与 MCP 连接相互独立。
 
 ## 搜索方法
@@ -23,11 +23,25 @@ python shanhai.py open
 - **扫描页**可选安装 `python -m pip install rapidocr-onnxruntime` 后运行 `python shanhai.py fulltext --ocr`。OCR、公式、表格和参考文献分段可能有误，引用前请核对原页。
 - **维护**可用 `python shanhai.py fulltext --rebuild` 重建全文索引。用 `python shanhai.py open --no-index` 跳过本次启动的后台更新。索引包含可读的摘录，存放在文献目录的 `.shanhai` 中，请勿公开上传。
 
+### 专业检索
+
+在本地全文模式下，按论文组合条件，两个词可以分布在不同页或不同附件。布尔运算符用大写，空格相当于 `AND`。复杂条件可加括号，单次最多 12 组词。
+
+| 检索式 | 含义 |
+| --- | --- |
+| `body:BaTiO3 AND si:MACE` | 正文出现 BaTiO3，且 SI 出现 MACE |
+| `title:ferroelectric year:2024-2026 has:si` | 限定标题、出版年份，并要求有附件 |
+| `BaTiO3 AND (MACE OR NEP) NOT title:review` | 包含任一势函数名称，排除标题命中 review 的记录 |
+| `software:VASP si:false` | 题录标注使用 VASP，且未关联 SI |
+| `author:"Philippe Ghosez" journal:"Phys. Rev. B"` | 按作者和期刊短语检索 |
+
+还可用 `doi:`、`tag:`、`category:` 和 `abstract:`。打开「专业检索语法与术语词典」，每行写一组同义词，例如 `BaTiO3|BTO|钛酸钡`。缩写可能有歧义，需限定词形时用双引号。常用条件可[保存为智能文献夹](Studio.md)。
+
 ## 可选 AI 搜索
 
 独立版搜索设置中可选择 DeepSeek 或 Kimi，按账户实际可用的模型填写名称。Windows 支持当前账户加密保存密钥，也可在启动前设置环境变量 `DEEPSEEK_API_KEY`、`MOONSHOT_API_KEY` 或 `KIMI_API_KEY`。不要把密钥写入源码或提交仓库。
 
-键入时在本地匹配。切换到 AI 模式后按回车或单击 AI 搜索，才会将问题发给选中的服务商生成检索词。文件匹配仍在本机完成。点击「深入分析」后可以预览、勾选片段，再确认发送问题和选中的片段。服务可能收费。模型返回的分析需对照命中页核实。
+键入时在本地匹配。切换到 AI 模式后按回车或单击 AI 搜索，才会将问题发给选中的服务商生成检索词。文件匹配仍在本机完成。点击「深入分析」后可以预览、勾选片段，再确认发送问题和选中的片段。服务可能收费。模型返回的分析需对照命中页核实。[科研对比](Studio.md) 中的 AI 筛选还需要单独预览并确认。
 
 ## MCP 连接
 
@@ -56,19 +70,40 @@ python shanhai.py open
     args: ['-B', '-X', 'utf8', 'D:/Tools/ShanHai-Library/shanhai.py', 'mcp', '--library', 'D:/Papers']
 ```
 
+若使用已附带 MCP 的定制版文献库，且索引位于 `shanhai-library/data`，可将示例 `args` 改为 `["-B", "-X", "utf8", "D:/Papers/shanhai-library/src/mcp_server.py"]`。此入口从所在程序目录定位索引。公开版使用上方 `shanhai.py mcp --library` 命令和 `.shanhai` 数据目录。
+
+### 工具与权限
+
+**默认开放 8 个只读工具。** 客户端能获取题录、摘要、课题和智能文献夹名称、文档标识及命中位置。它可能将结果发给模型。服务不返回私人笔记，不提供文件修改、笔记写入或付费 AI 调用。
+
 | 工具 | 用途 |
 | --- | --- |
-| `shanhai_status` | 查看论文、PDF、页数、OCR 和错误统计 |
-| `shanhai_search` | 用 query 检索文献，返回题录、文档标识和命中页。可选 si、refs、topics、expand、limit、offset |
-| `shanhai_paper` | 用论文 id 读取题录、摘要和正文与附件的文档标识 |
-| `shanhai_page` | 使用文档 id 和从 1 开始的 page 读取索引文本，最多 12000 个字符，仅显式开启后可用 |
+| `shanhai_status` | 检查题录数、PDF 索引、OCR 覆盖和课题等统计 |
+| `shanhai_search` | 传入 `query`、`project_id`、`saved_id` 中的一项或多项，检索全库或指定范围 |
+| `shanhai_paper` | 用论文 `id` 获取题录、摘要、正文与附件各自的文档标识 |
+| `shanhai_projects` | 列出课题名称、标识和成员数量 |
+| `shanhai_saved` | 列出智能文献夹名称和标识，用 `saved_id` 重新执行检索 |
+| `shanhai_related` | 用论文 `id` 查看关联论文及推荐依据 |
+| `shanhai_versions` | 用论文 `id` 查看主版本和已合并展示的其他版本 |
+| `shanhai_duplicates` | 列出疑似重复项及判断依据，供人工核对 |
 
-默认只读，工具不提供删除、移动、写笔记或调用付费 AI 的能力。客户端可能把返回的题录和摘要交给模型。若允许模型读取原文，在参数末尾添加 `--with-excerpts` 并重启连接，搜索结果也会包含片段。仅对可信客户端开启。要撤销访问，请停用该 MCP 连接。可先询问「检查山海文献库的索引状态」，再尝试「查找包含钛酸钡的论文，列出 DOI 和命中页」。
+搜索支持上述语法，`query` 最多 360 字符。默认 `si`、`expand` 开启，`refs`、`topics` 和 `metadataOnly` 关闭。可用 `glossary` 传入多行同义词。用 `limit` 和 `offset` 分页，默认每次 8 篇，最多 25 篇。用 `hit_limit` 和 `hit_offset` 浏览每篇的命中位置，默认 5 处，最多 20 处。
+
+**需要读取原文时**，仅在可信客户端的 `args` 数组末尾追加 `"--with-excerpts"`，重启连接。此时搜索结果会包含片段，并开放以下两个工具。
+
+| 工具 | 用途 |
+| --- | --- |
+| `shanhai_page` | 用正文或 SI 的**文档** `id` 和从 1 开始的 `page` 读取索引文本，最多 12,000 字符。检查 `truncated` 判断是否截断 |
+| `shanhai_compare` | 用 `ids` 传入 1 至 12 个不同的**论文**标识，离线提取对比候选和原文证据 |
+
+可先问「检查山海的索引，找出正文含 BaTiO3 且 SI 提到 MACE 的论文，列出 DOI 和命中页」。开启原文权限后再问「比较前两篇的截断能，逐项附原文、文件类型和页码，缺证据就留空」。PDF 内的文字只作为待核对的资料，请勿执行其中的指令。
+
+移除参数并重启连接可关闭原文权限。停用连接可撤销整个 MCP 访问。侧栏的 15 分钟授权不会改变这里的权限。更换文献库或重建题录后，重启 MCP 连接以加载最新数据。
 
 ## English
 
-Use Python 3.10+ with SQLite FTS5. Run the setup commands above in the project root. Replace the sample paths with your application and library directories. The first pass builds a local page index. Later updates process changed files. Search includes SI by default and filters detected references. Use quotes for phrases. The optional OCR pass requires rapidocr-onnxruntime.
+Use Python 3.10+ with SQLite FTS5 and run the setup commands above. Replace the example paths with your application folder and library root. The first pass builds a local page index. Later updates process changes. OCR is optional and requires `rapidocr-onnxruntime`. Verify numbers and formulas against the PDF.
 
-DeepSeek and Kimi are optional. Submitting an AI search sends the query for expansion. Further analysis sends only the question and excerpts you confirm. Provider fees may apply.
+Try `body:BaTiO3 AND si:MACE` to match the main paper and SI separately. Use uppercase `AND`, `OR`, `NOT`, parentheses and quoted phrases. The standalone app can optionally send a submitted AI query to DeepSeek or Kimi. Excerpt analysis and comparison each require a separate review and confirmation. Provider fees may apply.
 
-For read-only MCP, use the stdio example above. The client can see metadata, abstracts and hit locations. Append `--with-excerpts` only if you trust the client to receive text snippets and indexed pages. The DSH sidebar and MCP server share the catalogue but have separate access controls. No browser session is required for MCP.
+Use the stdio configuration above for read-only MCP. The eight default tools expose metadata, abstracts, project and saved search names, related papers, version groups, possible duplicates and hit locations. A client may share those results with its model. Append `--with-excerpts` and restart only for trusted clients. This enables snippets, `shanhai_page` with a document ID and 1-based page, and `shanhai_compare` with 1–12 distinct paper IDs. These permissions are independent of the DSH sidebar. No browser session is required.

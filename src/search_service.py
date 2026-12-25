@@ -8,9 +8,9 @@ import sys
 import threading
 import sqlite3
 
-from . import search_paths
+from . import search_paths, workspace
 
-ROUTES = {"/action/search/"+op for op in ("find","evidence","status","update","expand","settings","analyze")}
+ROUTES = {"/action/search/"+op for op in ("find","evidence","status","update","expand","settings","analyze",*workspace.EXTRA)}
 
 
 def launch(root,ocr=False):
@@ -40,6 +40,8 @@ class Service:
         if not isinstance(req,dict):
             raise ValueError("Expected an object")
         try:
+            if op in workspace.EXTRA:
+                return workspace.service(self.root/".shanhai",op,req)
             if op in ("status","update"):
                 with self.guard:
                     if op=="update" and (not self.worker or self.worker.poll() is not None):
@@ -55,8 +57,6 @@ class Service:
             if op=="evidence":
                 return self.search.evidence(req)
             if op in ("expand","find"):
-                if not local_search.DB.exists():
-                    raise ValueError("PDF index unavailable. Run enable-search.cmd and reopen the library.")
                 groups=search_ai.invoke(req)["groups"] if op=="expand" else None
                 return self.search.find(req,groups)
         except sqlite3.Error:

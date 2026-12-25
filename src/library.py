@@ -202,12 +202,8 @@ def scan(root, categories, old, reviews):
 def write_page(root, papers, groups, identity, port):
     payload = {"papers":papers, "library":identity["id"], "token":identity["token"], "port":port,
                "categories":groups, "revision":grouping.revision(papers, groups)}
-    jsdata = json.dumps(payload,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c").replace("&","\\u0026")
-    page=(APP/"templates/library.html").read_text(encoding="utf-8")
-    page=page.replace("/* APP_STYLE */",(APP/"src/library.css").read_text(encoding="utf-8"))
-    page=page.replace("/* APP_SCRIPT */",(APP/"src/library.js").read_text(encoding="utf-8"))
-    page=page.replace("/* SEARCH_SCRIPT */",(APP/"src/search.js").read_text(encoding="utf-8"))
-    atomic(root/"index.html",page.replace("__LIBRARY_JSON__", jsdata))
+    from src.workspace import render
+    atomic(root/"index.html",render(payload))
 
 
 def update(c, edits=None, add_categories=()):
@@ -378,7 +374,8 @@ def serve(c, browser=True, auto_index=True):
                 except (StopIteration,OSError,ValueError):
                     return self.reply(404)
             if self.path=="/":
-                return self.reply(200,(root/"index.html").read_bytes(),"text/html; charset=utf-8")
+                from src.workspace import http_page
+                return self.reply(200,http_page((root/"index.html").read_text("utf8")).encode(),"text/html; charset=utf-8")
             self.reply(404)
 
         def do_POST(self):
@@ -393,7 +390,7 @@ def serve(c, browser=True, auto_index=True):
                 if not isinstance(value,dict):
                     raise ValueError("Invalid request")
                 if self.path in ROUTES:
-                    if size>56000:
+                    if size>120000 and self.path.rsplit("/",1)[1] not in ("write","compare-export","compare-ai","merge","compare"):
                         return self.reply(413)
                     response=finder.handle(self.path.rsplit("/",1)[1],value)
                     return self.reply(200,json.dumps(response,ensure_ascii=False).encode(),"application/json")
@@ -429,7 +426,7 @@ def serve(c, browser=True, auto_index=True):
                 return
             except (grouping.Conflict, FileExistsError) as e:
                 self.reply(409, str(e).encode("utf8"))
-            except (ValueError,OSError,TypeError) as e:
+            except (ValueError,OSError,TypeError,KeyError,RuntimeError) as e:
                 self.reply(400,str(e).encode("utf8"))
     try:
         server=ThreadingHTTPServer(("127.0.0.1",c["port"]),Handler)

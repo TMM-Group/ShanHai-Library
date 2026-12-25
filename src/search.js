@@ -15,11 +15,15 @@ function queryWords(){
  return Array.from(text.matchAll(/"([^"]+)"|([^\s"]+)/g),m=>m[1]||m[2]);
 }
 function queryMatch(p,words){
+ if(matchesNow?.authoritative){
+  if(!Object.hasOwn(matchesNow.matches,p.id))return false;
+  ranking.set(p.id,matchesNow.matches[p.id]);return true;
+ }
  if(!metadata.has(p.id))metadata.set(p.id,folded([title(p),p.title_zh,p.abstract_zh,p.abstract_en,p.category,p.year,p.journal,p.journal_abbr,p.doi,p.arxiv_id,...(p.authors||[]),...themes(p),...software(p),...p.docs.map(d=>d.path)].join('\n')));
  const text=metadata.get(p.id);
  const direct=words.every(w=>text.includes(w));
  const hit=matchesNow?.matches[p.id],related=matchesNow?.topics[p.id]||0;
- const meta=direct||matchesNow?.terms.someGroups?.(text);
+ const meta=direct||matchesNow?.metaIds.has(p.id)||matchesNow?.terms.someGroups?.(text);
  if(!meta&&hit===undefined&&!related)return false;
  const exact=folded(title(p)+' '+p.title_zh).includes(words.join(' '));
  ranking.set(p.id,(exact?65:0)+(meta?22:0)+(direct?5:0)+(hit===undefined?0:12+Math.min(35,hit))+related*12);
@@ -41,8 +45,8 @@ async function api(op,data={},signal){
  if(panel)return window.shanhaiHost.send('lookup',{data:{op,request:data}});
  let res;
  try{
-  res=await fetch('http://127.0.0.1:'+lib.port+'/action/search/'+op,{
-    method:'POST',headers:{'X-Library-Token':lib.token},body:JSON.stringify(data),signal
+  res=await fetch(libraryPort+(lib.private?'/search/':'/action/search/')+op,{
+    method:'POST',headers:tokenHeader(),body:JSON.stringify(data),keepalive:op==='write'&&JSON.stringify(data).length<14000,signal:signal||AbortSignal.timeout(op==='compare-ai'?95000:40000)
   });
  }catch{throw Error(T('请先运行 open-library.cmd。','Start open-library.cmd first.'));}
  if(!res.ok)throw Error(res.status===400?(await res.text()).slice(0,200):T('服务不可用，请重启文献库。','Restart the local service.'));
@@ -51,7 +55,7 @@ async function api(op,data={},signal){
 function insertEvidence(row,p){
  if(!matchesNow)return;
  const box=node('div','hit');
- if(Object.hasOwn(matchesNow.matches,p.id)){
+ if(hitsFor(p)){
   box.dataset.pid=p.id;
   if(proof.has(p.id))paint(box,proof.get(p.id));
  }else box.textContent=matchesNow.topics[p.id]?T('相近主题','Related topic'):T('题录或摘要匹配','Record or abstract');
@@ -60,13 +64,13 @@ function insertEvidence(row,p){
 function paint(box,items){
  box.replaceChildren();
  for(const hit of items){
-  if(!byId.get(box.dataset.pid)?.docs.some(d=>d.id===hit.doc&&!d.missing))continue;
+  if(!allFiles(byId.get(box.dataset.pid)).some(d=>d.id===hit.doc&&!d.missing))continue;
   const label=(hit.si?'SI':T('正文','PDF'))+(hit.refs?T(' · 参考文献',' · References'):'')+
       T(' · 第 '+hit.page+' 页',' · p. '+hit.page)+(hit.ocr?' · OCR':'')+' ↗';
   const line=node('div'),link=node(panel?'button':'a','',label);
   if(panel){
    link.title=T('用本地阅读器打开文件','Open document in reader');
-   link.onclick=()=>call('open',{id:hit.doc}).catch(e=>notice(e.message));
+   link.onclick=()=>call('open',{id:hit.doc,page:hit.page}).catch(e=>notice(e.message));
   }else{
    link.href='http://127.0.0.1:'+lib.port+'/pdf/'+hit.doc+'#page='+hit.page;
    link.target='_blank';link.rel='noopener noreferrer';
@@ -82,23 +86,24 @@ async function fillEvidence(){
  const ids=Array.from($('list').querySelectorAll('[data-pid]'),e=>e.dataset.pid).filter(id=>!proof.has(id));
  if(!ids.length)return;
  try{
-  const batch=await api('evidence',{key:currentResult.key,ids,...(panel?{criteria:currentResult.criteria}:{})});
+  const batch=await api('evidence',{key:currentResult.key,ids:ids.flatMap(id=>parts(id).map(p=>p.id)).slice(0,100),limit:2,...(panel?{criteria:currentResult.criteria}:{})});
   if(matchesNow!==currentResult)return;
-  for(const id of ids)proof.set(id,batch[id]||[]);
+  for(const id of ids)proof.set(id,parts(id).flatMap(x=>batch[x.id]||[]));
   for(const box of $('list').querySelectorAll('[data-pid]'))if(proof.has(box.dataset.pid))paint(box,proof.get(box.dataset.pid));
  }catch(e){if(matchesNow===currentResult)feedback(e.message);}
 }
 function showHits(data,req,ai){
+ rememberQuery(req.q);
  const groups=data.groups.map(group=>group.map(folded));
- matchesNow={...data,ai,criteria:req,terms:{someGroups:text=>groups.length&&groups.every(g=>g.some(v=>text.includes(v)))}};
+ matchesNow={...data,metaIds:new Set(data.metadata||[]),ai,criteria:req,terms:{someGroups:text=>groups.length&&groups.every(g=>g.some(v=>text.includes(v)))}};
  proof=new Map();
  $('plan').textContent=data.groups.map(group=>group.join(' / ')).join('  +  ');
  refresh(true);
  const timing=data.cached?T('已缓存','Cached'):data.ms+' ms';
- const prefix=ai?primaryLabel(req.provider)+T(' 已扩展检索词 · ',' expanded terms · '):
+ const prefix=req.metadataOnly?T('题录与摘要 · ','Metadata · '):ai?primaryLabel(req.provider)+T(' 已扩展检索词 · ',' expanded terms · '):
  $('area').value==='ai'?T('回车发送问题给 ','Enter to send query to ')+primaryLabel(settings?.provider)+' · ':'';
  const documents=papers.reduce((sum,p)=>sum+p.docs.filter(d=>!d.missing).length,0);
- feedback(prefix+(data.indexed<documents?data.indexed+'/'+documents+' PDF · ':'')+T('本地匹配 ','Local search ')+timing);
+ feedback(prefix+(!req.metadataOnly&&documents&&!data.indexed?T('未建全文索引，仅检索题录和摘要 · ','No PDF index, metadata only · '):!req.metadataOnly&&data.indexed<documents?data.indexed+'/'+documents+' PDF · ':'')+T('本地匹配 ','Local search ')+timing);
 }
 async function searchNow(submit=false){
  const q=$('query').value.trim(),mode=$('area').value,ai=submit&&mode==='ai';
@@ -107,8 +112,8 @@ async function searchNow(submit=false){
  $('ask').disabled=false;$('plan').hidden=true;
  if(!ai||matchesNow?.criteria.q!==q){matchesNow=null;proof=new Map();}
  feedback();
- if(!q||mode==='quick'){refresh(true);return;}
- const req={q,...flags};
+ if(!q){refresh(true);return;}
+ const req={q,...flags,glossary:workspace.glossary||'',metadataOnly:mode==='quick'};
  try{
   if(ai){
    if(!settings){await configure();return;}
@@ -119,7 +124,7 @@ async function searchNow(submit=false){
   }
   feedback(ai?T('正在扩展检索词…','Expanding search terms…'):T('正在检索 PDF…','Searching PDFs…'));
   const promise=api(ai?'expand':'find',req,signal);
-  if(!matchesNow)refresh(true);
+  if(!matchesNow&&!connected)refresh(true);
   const data=await promise;
   if(seq===requestNumber)showHits(data,req,ai);
  }catch(e){
@@ -130,6 +135,7 @@ async function searchNow(submit=false){
     if(seq===requestNumber)showHits(fallback,{q,...flags},false);
    }catch{}
   }
+  if(seq===requestNumber&&!matchesNow)refresh(true);
   if(seq===requestNumber)feedback((matchesNow?T('保留本地结果。','Showing local results. '):T('仅查题录和摘要。','Metadata only. '))+e.message);
  }finally{if(seq===requestNumber)$('ask').disabled=false;}
 }
@@ -152,6 +158,7 @@ function keyFields(){
   cfg.env?T('正在使用环境变量','Using environment variable'):T('可使用环境变量。仅 Windows 支持加密保存。','Environment variables supported. Encrypted storage requires Windows.');
 }
 async function configure(){
+ $('glossary').value=workspace.glossary||'';
  for(const key of Object.keys(flags))$('include-'+key).checked=flags[key];
  $('config-error').textContent='';$('provider-box').hidden=true;$('index-actions').hidden=true;
  $('save-config').disabled=true;$('find-settings').showModal();
@@ -171,16 +178,24 @@ async function persistSearch(clear=false){
    }
   }
   for(const key of Object.keys(flags))flags[key]=$('include-'+key).checked;
-  if(!panel)save('search',flags);
+  const glossary=$('glossary').value.trim();
+  if(glossary!==(workspace.glossary||''))await persist({glossary});
+  save('search',flags);
   $('find-settings').close();setHint();searchNow();
  }catch(e){$('config-error').textContent=e.message;}
 }
-function review(){
+async function review(){
  if(!matchesNow?.ai)return;
- const visible=shown.slice((page-1)*pageSize,page*pageSize).filter(p=>proof.get(p.id)?.length);
- const marked=visible.filter(p=>chosen.has(p.id));
- const rows=(marked.length?marked:visible).slice(0,8);
- if(!rows.length){feedback(T('当前页暂无可分析的片段。','No excerpts on this page.'));return;}
+ const snapshot=matchesNow;
+ if(chosen.size>8)return feedback(T('一次最多分析 8 篇，请在已选清单中调整。','Choose up to eight papers.'));
+ const marked=[...chosen].map(id=>byId.get(id)).filter(Boolean);
+ const rows=marked.length?marked:shown.slice((page-1)*pageSize,page*pageSize).filter(hitsFor).slice(0,8);
+ if(!rows.length||rows.some(p=>!hitsFor(p)))return feedback(T('所选文献中有论文缺少本次查询的原文命中。请调整选择。','Some papers have no excerpt for this search. Adjust the selection.'));
+ const ids=rows.flatMap(p=>parts(p.id).map(x=>x.id));
+ const data=await api('evidence',{key:snapshot.key,ids,limit:3});
+ if(matchesNow!==snapshot)return;
+ for(const p of rows)proof.set(p.id,parts(p.id).flatMap(x=>data[x.id]||[]));
+ if(rows.some(p=>!proof.get(p.id)?.length))return feedback(T('部分片段不可用，请重新检索。','Some excerpts are unavailable. Search again.'));
  const {q,provider,model}=matchesNow.criteria;
  const items=rows.map(p=>(title(p).slice(0,250)+' · '+proof.get(p.id).map(e=>(e.si?'SI ':'')+'p. '+e.page+' '+e.text.replace(/[\x02\x03]/g,'')).join(' ')).slice(0,1300));
  preview={q,provider,model,items};
@@ -205,7 +220,7 @@ async function analyze(){
  }catch(e){if(view===preview){$('answer').textContent=e.message;$('confirm-send').disabled=false;}}
 }
 function bindSearch(){
- if(panel)$('area').querySelector('[value=ai]').remove();
+ if(panel){$('area').querySelector('[value=ai]').remove();Object.assign(flags,load('search',{}));}
  else{
   const saved=load('search',{});
   for(const key of Object.keys(flags))if(typeof saved[key]==='boolean')flags[key]=saved[key];
@@ -228,7 +243,7 @@ function bindSearch(){
  $('find-settings').onclose=()=>{clearTimeout(checkTimer);$('secret').value='';};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
  for(const key of ['ocr','reindex'])$(key).onclick=()=>coverage('update',key==='ocr').catch(e=>$('coverage').textContent=e.message);
- $('analyze').onclick=review;
+ $('analyze').onclick=safe(review);
  $('confirm-send').onclick=analyze;
  $('deep').onclose=()=>{preview=null;};
 }

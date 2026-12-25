@@ -100,6 +100,77 @@ export async function invoke(input, signal) {
   if (!result.ok) throw Error(result.error || '山海文献库操作失败')
   return result.value
 }
+// The queue in apply() permits at most one request at a time. Reuse an isolated
+// Python process for catalogue/FTS lookups, so evidence requests hit the same cache.
+// No listeners, secrets or cache survive a switch to another library.
+function createSession() {
+  let active = null, idle
+  function close(reason = Error('文献库已切换，请刷新后重试。')) {
+    clearTimeout(idle)
+    const session = active
+    active = null
+    if (!session) return
+    session.pending?.reject(reason)
+    session.child.stdin.end()
+    session.child.kill()
+  }
+  function start(key) {
+    const cmd = preferred
+    const child = spawn(cmd[0], [...cmd.slice(1), '-I', '-B', '-X', 'utf8', worker, config, '--session'], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    const session = { child, key, pending: null }
+    const fail = (e) => { if (active === session) close(e) }
+    let buffer = '', diagnostics = ''
+    child.stderr.setEncoding('utf8').on('data', s => { diagnostics = (diagnostics + s).slice(-600) })
+    child.on('error', fail)
+    child.stdin.on('error', fail)
+    child.on('close', () => fail(Error(diagnostics || '本地检索服务已退出，请重试。')))
+    child.stdout.setEncoding('utf8').on('data', chunk => {
+      if (active !== session) return
+      buffer += chunk
+      if (!buffer.endsWith('\n')) return
+      try {
+        const result = JSON.parse(buffer)
+        buffer = ''
+        session.pending.resolve(result)
+      } catch (e) { fail(e) }
+    })
+    return session
+  }
+  async function request(input, signal) {
+    signal?.throwIfAborted()
+    if (!preferred) await invoke({ op: 'ping' }, signal)
+    if (active && active.key !== input.key) close()
+    if (!active) active = start(input.key)
+    const session = active
+    const handles = [session.child, session.child.stdin, session.child.stderr, session.child.stdout]
+    clearTimeout(idle)
+    for (const handle of handles) handle.ref?.()
+    const stop = () => close(Error('查询已取消。'))
+    signal?.addEventListener('abort', stop, { once: true })
+    try {
+      const result = await new Promise((resolve, reject) => {
+        session.pending = { resolve, reject }
+        session.child.stdin.write(JSON.stringify(input) + '\n')
+      })
+      if (!result.ok) throw Error(result.error || '本地检索失败。')
+      return result.value
+    } finally {
+      signal?.removeEventListener('abort', stop)
+      session.pending = null
+      if (active === session) {
+        idle = setTimeout(close, 120000)
+        idle.unref?.()
+        for (const handle of handles) handle.unref?.()
+      }
+    }
+  }
+  return { request, close }
+}
+
 // The model gets a time-limited, opt-in metadata view, independent of UI authority.
 // A proposed plan cannot be applied by this tool.
 export function makeTool(access) {
@@ -115,7 +186,7 @@ export function makeTool(access) {
         action: { type: 'string', enum: ['search', 'inbox', 'propose'] },
         query: {
           type: 'string',
-          description: 'Space-separated terms (all must match), DOI, or exact 20-character paper ID.',
+          description: 'Keywords, quoted phrases, Boolean operators, title:, year:, author:, DOI, or exact 20-character paper ID. No access to private notes.',
         },
         offset: {
           type: 'integer',
@@ -136,10 +207,23 @@ export function makeTool(access) {
 }
 
 export function apply(ctx) {
-  let grant,
-    draft,
-    snapshot,
-    queue = Promise.resolve()
+  let grant, draft, queue = Promise.resolve()
+  const session = createSession()
+  const snapshots = new Map()
+  ctx.on?.('dispose', () => {
+    session.close()
+    snapshots.clear()
+    grant = null
+  })
+
+  // Split large pages and structured workbench results below carrier limits.
+  function chunks(text, encoding) {
+    const ticket = randomUUID(), parts = []
+    for (let i = 0; i < text.length; i += 180000) parts.push(text.slice(i, i + 180000))
+    while (snapshots.size >= 6) snapshots.delete(snapshots.keys().next().value)
+    snapshots.set(ticket, { parts, expires: Date.now() + 120000 })
+    return { ticket, parts: parts.length, encoding }
+  }
   const allowed = new Set([
     'status',
     'load',
@@ -181,7 +265,7 @@ export function apply(ctx) {
           }
           if (!['inbox', 'search'].includes(args?.action))
             throw Error('Only search, inbox or propose is supported.')
-          return invoke(
+          return session.request(
             { op: args.action, key, query: args.query || '', offset: args.offset || 0 },
             signal,
           )
@@ -192,10 +276,12 @@ export function apply(ctx) {
   async function dispatch(input) {
     const { op, key } = input
     if (op === 'part') {
-      if (!snapshot || input.ticket !== snapshot.ticket || !Number.isInteger(input.part))
+      const snapshot = snapshots.get(input.ticket)
+      if (!snapshot || Date.now() > snapshot.expires || !Number.isInteger(input.part) ||
+          input.part < 0 || input.part >= snapshot.parts.length)
         throw Error('页面已过期，请刷新。')
       const chunk = snapshot.parts[input.part]
-      if (input.part === snapshot.parts.length - 1) snapshot = null
+      if (input.part === snapshot.parts.length - 1) snapshots.delete(input.ticket)
       return chunk
     }
     if (op === 'grant') {
@@ -209,24 +295,27 @@ export function apply(ctx) {
     }
     if (op === 'draft') return draft?.key === key ? draft.plan : null
     if (!allowed.has(op)) throw Error('不支持的操作。')
-    if (op === 'choose') {
-      grant = null
-      draft = null
+    if (op === 'choose' || op === 'load') {
+      session.close()
+      snapshots.clear()
+      if (op === 'choose') {
+        grant = null
+        draft = null
+        currentKey = null
+      }
     }
-    const result = await invoke(input)
+    const result = op === 'lookup' || op === 'prefs' ? await session.request(input) : await invoke(input)
+    if (op === 'lookup' || op === 'group') {
+      const text = JSON.stringify(result)
+      if (text.length > 180000) return chunks(text, 'json')
+    }
     if (op === 'apply') draft = null
     if (op === 'load' || op === 'choose') {
       currentKey = result.key
       if (grant?.key !== currentKey) grant = null
-      if (result.html.length > 200000) {
-        // Keep large catalogues below the per-message limit on both carriers.
-        const parts = []
-        for (let i = 0; i < result.html.length; i += 200000)
-          parts.push(result.html.slice(i, i + 200000))
-        snapshot = { ticket: randomUUID(), parts }
+      if (result.html.length > 180000) {
+        Object.assign(result, chunks(result.html, 'html'))
         delete result.html
-        result.ticket = snapshot.ticket
-        result.parts = parts.length
       }
       result.until = grant?.until || 0
       result.pending = draft?.key === currentKey

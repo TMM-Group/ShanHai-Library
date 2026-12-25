@@ -135,6 +135,10 @@ def move_plan(root, papers, groups, ids, target):
 
 def plan(root, stage, papers, groups, request):
     action, name = request.get("action"), request.get("target")
+    if isinstance(name,str) and "/" in name:
+        from .subfolders import plan as nested
+        return nested(root,stage,papers,groups,request,check_name,
+                      lambda a,b:operation(root,a,b),lambda d:indexed_pdf(root,groups,d))
     check_name(name)
     target = root / name
     if action == "move":

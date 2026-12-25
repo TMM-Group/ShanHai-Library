@@ -1,10 +1,17 @@
 # <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
 
-**20261225** · [PDF search and MCP](docs/Search-MCP.md#english) · [中文](README.md)
+**ShanHai Library 2.0.0** · [Release 20261226](https://github.com/TMM-Group/ShanHai-Library/releases/tag/20261226) · [Download ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261226.zip) · [中文](README.md)
 
-Install the optional PDF reader with `enable-search.cmd` and start `open-library.cmd`. Search papers and SI by page on your computer. DeepSeek and Kimi are optional. Only explicitly submitted AI queries use an external provider.
+Manage materials science papers and supporting information (SI) on your own computer. Run `enable-search.cmd` once on Windows for local PDF indexing. Launch `open-library.cmd` and try `body:BaTiO3 AND si:MACE` to find a material in the paper and a method in its supplement.
 
-## DeepSeek Harness desktop plugin v0.2.0
+- Switch between Compact, Standard and Detailed views. Use **Ctrl+K** for library search, **Ctrl+F** to find text in the current paper and **Space** to preview a PDF when the list has focus.
+- Assign papers to multiple projects without moving files, save local searches as smart folders and review possible duplicate versions before grouping them.
+- Select 1–12 papers across pages. **Compare** shows local parameter candidates, source pages and quotes. Edit the table and export it to Excel or Markdown before closing it.
+- Local search and comparison need no API key. DeepSeek and Kimi are optional. Submitting an AI search sends the query. Analysis and AI-assisted selection require a separate excerpt review.
+
+[Research workspace](docs/Studio.md#english) · [Search and MCP](docs/Search-MCP.md#english) · [Filing prompts](docs/AI-prompts.en.md)
+
+## DeepSeek Harness desktop plugin 2.0.0
 
 Open **Plugins → Add plugin**, paste the entire URL below and choose **Install → Enable now**. DSH fetches the plugin for you. Restart Desktop if the sidebar entry is missing. Select **ShanHai Library** (山海文献库) in the sidebar and choose an empty folder or an existing public ShanHai library.
 
@@ -12,7 +19,7 @@ Open **Plugins → Add plugin**, paste the entire URL below and choose **Install
 https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.tar.gz
 ```
 
-For command-line installation, open Desktop at least once, quit it completely, then use the CLI installed by Desktop. The default branch includes the standalone app, desktop plugin and MCP server.
+For command-line installation, open Desktop at least once, quit it completely, then use the CLI installed by Desktop. The main branch contains the standalone app, desktop plugin and MCP server. The previous `#dsh-plugin` link remains available.
 
 ```powershell
 dsh plugin --profile desktop add "github:TMM-Group/ShanHai-Library#main"
@@ -22,13 +29,13 @@ The optional AI tool shares metadata and paths with sessions on the same host fo
 
 ## Standalone app
 
-[中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Download the student ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.zip)
+[中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Release ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261226.zip)
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.
 
 [![ShanHai Library showing bilingual paper titles, topic tags, and software tags](docs/images/library-preview.webp)](docs/images/library-preview.webp)
 
-*A local library showing paper titles in English and Chinese, with topic and software tags.*
+*An earlier version showing bilingual titles and topic tags.*
 
 ## First run on Windows
 
@@ -37,7 +44,7 @@ Build a searchable library from the PDFs on your own computer. A paper and its s
 3. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
 4. Place one PDF in a category folder and name it as shown below. Double-click **`update-index.cmd`**, then **`open-library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
 
-Both launchers are in the application folder. Source files are in `src/`, the HTML template in `templates/` and guides in `docs/`. To run setup again use `py -3 shanhai.py setup`. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading; press Ctrl+C there to stop it. You can also double-click the generated HTML to browse offline. For desktop-reader actions, file location and PDF ZIP exports, use the page opened by `open-library.cmd`.
+The launchers are in the application folder. Source files are in `src/`, the HTML template in `templates/` and guides in `docs/`. To run setup again use `py -3 shanhai.py setup`. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading. Press Ctrl+C there to stop it. Opening the generated HTML directly lets you browse cached records. For full text, complete abstracts, local records and exports, use `open-library.cmd`.
 
 ## Add papers and update the index
 
@@ -48,7 +55,7 @@ Both launchers are in the application folder. Source files are in `src/`, the HT
 | Unreviewed download | Drop it in `Inbox`. File it manually or ask a local AI assistant to prepare a filing plan. |
 | arXiv preprint | Use `arXiv` as its source. Keep the preprint identifier and year separate from a verified journal publication. |
 
-After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Double-click the category or press **F2** to rename the folder. Press Enter to save or Esc to cancel. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
+After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Double-click the category or press **F2** to rename the folder. Press Enter to save or Esc to cancel. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes changes the file ID. ShanHai tries to link a uniquely identifiable replacement. Use Versions to review ambiguous matches.
 
 <a id="ai-update-en"></a>
 
@@ -70,7 +77,7 @@ Category/Year-Journal abbreviation-Chinese title.pdf. Use the paper's basename p
 or -SI1, -SI2 for attachments. Keep duplicates and leave uncertain files in place. Wait
 for my confirmation before applying the moves.
 3. After I confirm, apply the plan. Use the review template to fill only this batch's
-records: original English title, Chinese title, a 3–5 sentence Chinese abstract,
+records: original English title, Chinese title, a Chinese translation of the complete abstract,
 authors, DOI and topic tags. Add software tags such as VASP or MACE only when the
 authors used them. Record the supporting PDF pages. If public lookup is authorized,
 verify any journal publication of an arXiv paper and record it separately. Keep the PDFs
@@ -104,20 +111,22 @@ Use an assistant with authorized access to your local PDFs. Start with two or th
 1. Put downloads in `Inbox`. From the application folder run `py -3 shanhai.py inbox-template intake.json`. It records each source path and SHA-256.
 2. Ask the assistant to read the paper and fill in a category and destination filename. Preview with `py -3 shanhai.py file-inbox intake.json`. Check titles, SI matches and duplicates. Apply the reviewed plan with `py -3 shanhai.py file-inbox intake.json --apply`. Applying also updates the index.
 3. Run `py -3 shanhai.py review-template review.json`. Ask the assistant to fill English and Chinese titles, Chinese abstract, author list, bibliographic page range or article number, DOI, topics, software and page-level evidence. Keep only this batch’s records in the import file. Inspect the result and run `py -3 shanhai.py import-review review.json`. Refresh the browser.
-4. Each template needs a fresh output filename; use `intake-02.json` or `review-02.json` for later batches. By default, review templates omit papers with completed evidence. Use `--all` to revisit them. Import matches stable IDs; omitted or empty fields preserve existing values.
+4. Each template needs a fresh output filename. Use `intake-02.json` or `review-02.json` for later batches. By default, review templates omit papers with completed evidence. Use `--all` to revisit them. Import matches stable IDs. Omitted or empty fields preserve existing values.
 
 You can file a new paper using its filename alone and enrich it later. Search matches indexed titles, abstracts, tags, authors, sources, filenames and DOI text. A human or AI reviewer supplies the Chinese abstract and verifies software use from the paper. If both the journal abbreviation and title contain hyphens, set both fields explicitly in the review template.
 
 ## Reading and exporting
 
 - Combine topic and software tags to find records that match every selected tag. Remove one with ×. Add, rename or delete either kind of tag in the detail pane. Both side panels collapse. On wide screens drag a divider to resize it or double-click to reset it.
-- Click **Export**, then select papers individually, the current page, or all filtered results. Selections survive paging and filtering; a page reload starts a fresh selection.
+- Click **Export**, then select papers individually, the current page, or all filtered results. Selections survive paging and filtering. A page reload starts a fresh selection.
 - Export **RIS** for EndNote or Zotero, **ENW** for EndNote Tagged or **BibTeX** for LaTeX. In EndNote's file import dialog choose **Reference Manager (RIS)** for RIS or **EndNote Import** for ENW. Check missing authors, volume/issue and page information before citing.
 - **Markdown** includes abstracts, tags and your personal notes. **CSV** is a comparison table. **ZIP** contains independent, original PDF files under their category/archive names. Main papers are included by default. Select **Include supporting information (SI)** to include attachments.
 
 ## Backup, upgrade and troubleshoot
 
-The library folder holds PDFs, reviewed metadata and the generated index. Reading status, favorites, personal tags and notes are stored by the browser. Use **Export → Reading data and tag backup** to save a JSON copy, then restore it when changing browsers, entry points or ports. A complete backup includes **the library folder with its `.shanhai` directory and that JSON backup**. Machine-specific paths and port settings live in `settings.local.json` in the application folder. To upgrade, extract a fresh application folder and point Setup at the same library and reader.
+**Before upgrading**, export your reading records from your previous browser or DSH profile. Close the library and back up the entire library folder, including `.shanhai`. Keep `settings.local.json` separately. Extract the new release to a different application directory, select the same library root and verify that your notes have transferred. [Upgrade and recovery notes](docs/Studio.md#english)
+
+The standalone app and DSH share `.shanhai/research.sqlite3` for notes, favorites, reading progress, projects and saved searches. A browser copy and the reading JSON export cover only part of your research data. Wait for **Saved locally** before closing.
 
 If Python is missing, open a new PowerShell and check `py -3 --version` or `python --version`. For an empty index, check whether files are still in Inbox, whether their category is configured and whether names match the convention. Read the update console for specific filenames. To resolve a port conflict, run `py -3 shanhai.py configure --port 18765` and open the library again. The generated `index.html` contains your catalogue and a local service token. Keep it private and share selected exports with collaborators.
 

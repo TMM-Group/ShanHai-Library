@@ -22,3 +22,6 @@ search-private.json
 .env*
 *.log
 .venv/
+research-backups/
+*.sqlite3-*
+*.tgz

@@ -1,7 +1,7 @@
 {
   "name": "dsh-shanhai-library",
-  "version": "0.2.0",
-  "description": "山海文献库 · ShanHai Library | Local PDF and SI library for DeepSeek Harness",
+  "version": "2.0.0",
+  "description": "山海文献库 · Local research workspace for materials science, computational research, PDF & SI search and comparison",
   "license": "MIT",
   "type": "module",
   "icon": "./assets/shanhai-logo.svg",
@@ -24,14 +24,14 @@
     "assets/shanhai-logo.svg",
     "templates/library.html",
     "src/*.py",
-    "src/library.js",
-    "src/library.css",
     "docs/DSH.md",
     "locale/*.json",
-    "src/search.js",
     "shanhai.py",
     "requirements-search.txt",
-    "docs/Search-MCP.md"
+    "docs/Search-MCP.md",
+    "src/*.js",
+    "src/*.css",
+    "docs/Studio.md"
   ],
   "engines": {
     "dsh": ">=0.2.2-0 <0.4.0-0 || >=0.4.0-0 <0.5.0-0"
@@ -62,7 +62,9 @@
     "bibliography",
     "shanhai",
     "mcp",
-    "full-text-search"
+    "full-text-search",
+    "materials-science",
+    "research"
   ],
   "author": "Tang Materials Modeling Group"
 }
