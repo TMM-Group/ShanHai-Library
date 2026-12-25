@@ -120,7 +120,7 @@ class StudentInstall(unittest.TestCase):
         self.file()
         with socket.socket() as s:s.bind(("127.0.0.1",0));port=s.getsockname()[1]
         self.run_cli("configure","--port",str(port))
-        proc=subprocess.Popen([sys.executable,str(self.app/"shanhai.py"),"open","--no-browser"],
+        proc=subprocess.Popen([sys.executable,str(self.app/"shanhai.py"),"open","--no-browser","--no-index"],
                               cwd=self.app,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             for attempt in range(50):

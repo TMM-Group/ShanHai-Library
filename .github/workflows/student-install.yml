@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install local PDF support
+        run: python -m pip install -r requirements-search.txt
+      - name: Verify the DSH panel bridge and agent permissions
+        run: node --test tests/dsh.test.mjs
       - name: Test portable library and HTTP service
         run: python -m unittest discover -s tests -v
       - name: Install browser test dependencies

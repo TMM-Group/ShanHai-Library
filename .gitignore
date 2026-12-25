@@ -13,3 +13,12 @@
 __pycache__/
 *.pyc
 /index.html
+
+/data/
+/history/
+*.sqlite3*
+*.key
+search-private.json
+.env*
+*.log
+.venv/

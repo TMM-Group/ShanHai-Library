@@ -1,6 +1,7 @@
-"""ShanHai Library. Python 3.10+, standard library only."""
+"""ShanHai Library. Python 3.10+, optional local PDF search."""
 import argparse
 from src import grouping, intake
+from importlib.util import find_spec
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
@@ -25,7 +26,7 @@ CATEGORIES = ["光电与光学", "铁电与多铁", "压电与机电耦合", "�
 FILENAME = re.compile(r"^(\d{4})-(.+?)-(.+)$")
 SUPPLEMENT = re.compile(r"[-_]SI(?:[-_ ]?\d+)?$", re.I)
 LIST_FIELDS = ("authors", "tags", "software")
-TEXT_FIELDS = ("title_en", "title_zh", "abstract_zh", "year", "journal", "journal_abbr", "doi",
+TEXT_FIELDS = ("title_en", "title_zh", "abstract_zh", "abstract_en", "year", "journal", "journal_abbr", "doi",
                "arxiv_id", "volume", "issue", "pages", "article_number", "publication_doi",
                "publication_url", "publication_status", "evidence")
 DEFAULT = {"library": "library", "reader": "", "port": 18764, "categories": CATEGORIES}
@@ -205,6 +206,7 @@ def write_page(root, papers, groups, identity, port):
     page=(APP/"templates/library.html").read_text(encoding="utf-8")
     page=page.replace("/* APP_STYLE */",(APP/"src/library.css").read_text(encoding="utf-8"))
     page=page.replace("/* APP_SCRIPT */",(APP/"src/library.js").read_text(encoding="utf-8"))
+    page=page.replace("/* SEARCH_SCRIPT */",(APP/"src/search.js").read_text(encoding="utf-8"))
     atomic(root/"index.html",page.replace("__LIBRARY_JSON__", jsdata))
 
 
@@ -315,9 +317,11 @@ def zip_selection(root,papers,ids,si,dest):
                     z.write(path,d["path"])
 
 
-def serve(c, browser=True):
+def serve(c, browser=True, auto_index=True):
     _, identity = update(c)
     root=root_for(c)
+    from src.search_service import Service, ROUTES, launch
+    finder=Service(root)
     address=f"127.0.0.1:{c['port']}"
     origin="http://"+address
     class Handler(BaseHTTPRequestHandler):
@@ -340,7 +344,7 @@ def serve(c, browser=True):
 
         def do_OPTIONS(self):
             if (self.headers.get("Host")!=address or self.headers.get("Origin")!="null" or
-                    self.path not in ("/action/open","/action/reveal","/action/zip","/action/group") or
+                    self.path not in ROUTES and self.path not in ("/action/open","/action/reveal","/action/zip","/action/group") or
                     self.headers.get("Access-Control-Request-Method")!="POST" or
                     self.headers.get("Access-Control-Request-Headers","").lower().strip()!="x-library-token"):
                 return self.reply(403)
@@ -356,6 +360,23 @@ def serve(c, browser=True):
                 return self.reply(403)
             if self.path=="/health":
                 return self.reply(200,identity["id"].encode())
+            match=re.fullmatch(r"/pdf/([0-9a-f]{20})",self.path)
+            if match:
+                try:
+                    papers=read_json(root/".shanhai/catalog.json",[])
+                    doc=next(d for p in papers for d in p["docs"] if d["id"]==match[1])
+                    path=physical(root,doc)
+                    with path.open("rb") as source:
+                        self.send_response(200)
+                        self.send_header("Content-Type","application/pdf")
+                        self.send_header("X-Content-Type-Options","nosniff")
+                        self.send_header("Cache-Control","no-store")
+                        self.send_header("Content-Length",str(path.stat().st_size))
+                        self.end_headers()
+                        shutil.copyfileobj(source,self.wfile)
+                    return
+                except (StopIteration,OSError,ValueError):
+                    return self.reply(404)
             if self.path=="/":
                 return self.reply(200,(root/"index.html").read_bytes(),"text/html; charset=utf-8")
             self.reply(404)
@@ -371,6 +392,11 @@ def serve(c, browser=True):
                 value=json.loads(self.rfile.read(size))
                 if not isinstance(value,dict):
                     raise ValueError("Invalid request")
+                if self.path in ROUTES:
+                    if size>56000:
+                        return self.reply(413)
+                    response=finder.handle(self.path.rsplit("/",1)[1],value)
+                    return self.reply(200,json.dumps(response,ensure_ascii=False).encode(),"application/json")
                 if self.path == "/action/group":
                     with locked(root):
                         papers = read_json(root/".shanhai/catalog.json", [])
@@ -420,6 +446,8 @@ def serve(c, browser=True):
             webbrowser.open(origin)
         return
     with server:
+        if auto_index and find_spec("pypdfium2"):
+            finder.worker=launch(root)
         print(origin,flush=True)
         if browser:
             webbrowser.open(origin)
@@ -459,11 +487,29 @@ def main():
     cfg.add_argument("--library");cfg.add_argument("--reader");cfg.add_argument("--system-reader",action="store_true")
     cfg.add_argument("--port",type=int);cfg.add_argument("--add-category",action="append",default=[])
     op=sub.add_parser("open");op.add_argument("--no-browser",action="store_true")
+    op.add_argument("--no-index",action="store_true",help="Skip the background index refresh")
     template=sub.add_parser("review-template");template.add_argument("output");template.add_argument("--all",action="store_true")
     imp=sub.add_parser("import-review");imp.add_argument("file")
     inbox=sub.add_parser("inbox-template");inbox.add_argument("output")
     filing=sub.add_parser("file-inbox");filing.add_argument("plan");filing.add_argument("--apply",action="store_true")
+    mcp=sub.add_parser("mcp",help="Read-only local MCP server on stdio")
+    mcp.add_argument("--library")
+    mcp.add_argument("--with-excerpts",action="store_true")
+    index=sub.add_parser("fulltext",help="Build the local PDF index")
+    index.add_argument("--library")
+    index.add_argument("--ocr",action="store_true")
+    index.add_argument("--rebuild",action="store_true")
     args=parser.parse_args();c=config()
+    if args.command=="mcp":
+        from src.mcp_server import main as serve_mcp
+        return serve_mcp(args.library,args.with_excerpts)
+    if args.command=="fulltext":
+        from src import search_paths
+        search_paths.use(args.library or root_for(c))
+        if not search_paths.CATALOG.is_file():
+            raise ValueError("Run update first.")
+        from src.fulltext_index import run
+        return run(args.ocr,args.rebuild)
     if args.command=="setup":
         if not setup(c):
             return
@@ -504,7 +550,7 @@ def main():
             if not setup(c):
                 return
             write_json(SETTINGS,c)
-        return serve(c,not args.no_browser)
+        return serve(c,not args.no_browser,not args.no_index)
     elif args.command=="import-review":
         update(c,load_edits(args.file));return
     elif args.command=="review-template":
@@ -520,3 +566,6 @@ def main():
             rows.append(row)
         write_json(path,{"papers":rows});print("Review rows:",len(rows));return
     update(c, add_categories=args.add_category if args.command=="configure" else ())
+    if args.command=="update" and find_spec("pypdfium2"):
+        from src.fulltext_index import run
+        run()

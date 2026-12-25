@@ -356,3 +356,32 @@ textarea {
 #group-form footer { display:flex; gap:8px; justify-content:flex-end; }
 #group-feedback { color:#9c3434; overflow-wrap:anywhere; }
 #group-feedback:empty { display:none; }
+
+#catalog .search{flex-wrap:wrap;padding-bottom:6px}
+#catalog .filters{padding-top:0}
+#area{background:var(--pale);color:var(--green);font-weight:600}
+#query{min-width:9em}
+#preferences{color:var(--green);font-weight:bold}
+#query-status,#plan,#key-note,.search-dialog p{font-size:.85rem;color:var(--muted)}
+#plan,#search-info{padding:0 13px 8px;overflow-wrap:anywhere}
+#search-info button{padding:2px 6px;font-size:.82rem;color:var(--green)}
+.hit{margin:6px 0 0;font-size:.9rem;line-height:1.6;color:#42534e;overflow-wrap:anywhere}
+.hit a,.hit button{color:var(--green);font-size:.82rem;font-weight:600;padding:0 6px 0 0;text-decoration:none;border:0;background:transparent}
+.hit a:hover,.hit button:hover{text-decoration:underline}
+.hit mark{background:#ffebad;color:inherit}
+.search-dialog{width:min(500px,94vw);max-height:88vh;padding:20px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.search-dialog::backdrop{background:#11271f55}
+.search-dialog h2{font-size:1.25rem;margin:0 0 14px}
+.search-dialog h3{font-size:1rem;border-top:1px solid var(--line);padding-top:12px}
+.search-dialog footer{text-align:right;margin-top:13px}
+.search-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;font-size:.9rem}
+.search-dialog input[type=checkbox]{margin-right:7px;accent-color:var(--green)}
+#model{flex:1;min-width:120px}
+#secret{width:100%;margin:8px 0}
+#items label{display:block;font-size:.9rem;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#answer{white-space:pre-wrap;margin-top:12px;overflow-wrap:anywhere}
+#config-error{color:#953829}
+[hidden]{display:none!important}
+@media(max-width:540px){#catalog .search{gap:4px;padding-inline:7px}#query{min-width:6em;width:6em}#area,#ask{padding-inline:3px;font-size:.82rem}}
+
+#folder-editor { width:100%; min-width:0; margin:2px 0; padding:6px 8px; font:inherit; border:1px solid var(--accent,#176b5d); border-radius:4px; }

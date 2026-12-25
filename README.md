@@ -1,5 +1,29 @@
 # <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
 
+**20261225 版**　[本地全文检索与 MCP 配置](docs/Search-MCP.md) · [DSH 侧栏安装](docs/DSH.md) · [English](README.en.md)
+
+山海可在本机检索正文和支持材料，显示命中片段与页码。Windows 用户首次运行 `enable-search.cmd` 安装检索依赖，再运行 `open-library.cmd`。本地查询无需密钥。复杂问题可选 DeepSeek 或 Kimi，只有主动提交 AI 搜索才会联网。
+
+## 山海文献库 · DeepSeek Harness 桌面插件 v0.2.0
+
+打开 **插件 → 添加插件**，将下面整行粘贴到输入框，点 **安装 → 立即启用**。DSH 会自动获取插件，无需手动下载或解压。点击左侧的 **山海文献库**，选择文献目录。若入口尚未出现，请重启桌面版。
+
+```text
+https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.tar.gz
+```
+
+也可以使用桌面版自带的命令。请先启动过一次桌面版，再完全退出应用后执行。
+
+```powershell
+dsh plugin --profile desktop add "github:TMM-Group/ShanHai-Library#main"
+```
+
+主分支同时提供独立版、DSH 插件和 MCP 服务。普通 npm 版 `dsh` 无法管理桌面配置。首次连接建议先用几个 PDF 的副本，旧版「_文献整理」目录需要另行迁移。
+
+[插件使用指南与自定义索引](docs/DSH.md) · [English plugin instructions](README.en.md) · [山海独立版](https://github.com/TMM-Group/ShanHai-Library/tree/main)
+
+## 独立版使用说明
+
 [English](#english-guide) · [中文说明](#中文说明) · [AI update prompt](#ai-update-en) · [用 AI 更新新文献](#ai-update-zh) · [Download ZIP / 下载学生版](https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.zip)
 
 [![ShanHai Library showing bilingual paper titles, topic tags, and software tags](docs/images/library-preview.webp)](docs/images/library-preview.webp)
@@ -13,7 +37,7 @@ Build a searchable library from the PDFs on your own computer. A paper and its s
 
 ### First run on Windows
 
-1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. The program uses the standard library. Running it requires no pip packages, API keys, or GitHub account. [Python for Windows](https://www.python.org/downloads/windows/)
+1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. Basic cataloguing uses the standard library. PDF indexing requires the optional search dependencies. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\shanhai-library`.
 3. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
 4. Place one PDF in a category folder and name it as shown below. Double-click **`update-index.cmd`**, then **`open-library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
@@ -29,7 +53,7 @@ Both launchers are in the application folder. Source files are in `src/`, the HT
 | Unreviewed download | Drop it in `Inbox`. File it manually or ask a local AI assistant to prepare a filing plan. |
 | arXiv preprint | Use `arXiv` as its source. Keep the preprint identifier and year separate from a verified journal publication. |
 
-After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Select a category and click **Rename** to rename it on disk. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
+After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Double-click the category or press **F2** to rename the folder. Press Enter to save or Esc to cancel. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
 
 <a id="ai-update-en"></a>
 
@@ -108,7 +132,7 @@ If Python is missing, open a new PowerShell and check `py -3 --version` or `pyth
 
 ### 第一次使用（Windows）
 
-1. 安装 **Python 3.10 或更高版本**，安装时启用 Python Launcher 或将 Python 加入 PATH。程序只用标准库，无需 pip、API Key 或 GitHub 账户。[Python 官方下载](https://www.python.org/downloads/windows/)
+1. 安装 **Python 3.10 或更高版本**，安装时启用 Python Launcher 或将 Python 加入 PATH。基础题录管理只需标准库。PDF 全文检索需要额外安装检索依赖。[Python 官方下载](https://www.python.org/downloads/windows/)
 2. 下载本仓库 ZIP，**先解压**到固定目录，例如 `D:\Tools\shanhai-library`。下面把它称为“程序目录”。
 3. 双击 **`open-library.cmd`**。先选择存文献的目录，例如 `D:\Papers`，再选择 PDF 阅读器。建议程序和论文分开放，之后可以单独升级程序。
 4. 把一份 PDF 放到刚创建的学科文件夹里，使用下节的命名方式。双击 **`update-index.cmd`**，再双击 **`open-library.cmd`**。在列表选中它，点 **用本地阅读器打开**。页顶 **English / 中文** 可切换界面语言。
@@ -124,7 +148,7 @@ If Python is missing, open a new PowerShell and check `py -3 --version` or `pyth
 | 尚未核对的下载文件 | 先放入 `Inbox`。可以手工整理，也可以让 AI 按提示词起草归档方案 |
 | arXiv 预印本 | 来源写 `arXiv`。单独保留其 arXiv ID、预印本年份和核实过的正式发表记录 |
 
-手工放好文件后，双击 **`update-index.cmd`**，在已打开的索引按 **Ctrl+F5**。日常扫描不会移动 PDF。点左侧学科分类旁的 **＋** 可创建同名文件夹。选中分类后点 **改名**，会同步重命名本地文件夹。勾选论文后点 **移动到…**，正文和配对 SI 会一起移动。若目标同名或附件缺失，本批会停止。空分类也会显示。在资源管理器中调整文件后，运行 `update-index.cmd`。程序用文件内容的 SHA-256 识别条目，改名、换目录仍能对应原笔记。内容相同的副本只计一次，个别文件缺失、名称不规范或 SI 找不到正文时，更新窗口会列出文件名。修改 PDF 内容（包括在 PDF 本身写批注）会改变其内容标识。
+手工放好文件后，双击 **`update-index.cmd`**，在已打开的索引按 **Ctrl+F5**。日常扫描不会移动 PDF。点左侧学科分类旁的 **＋** 可创建同名文件夹。双击分类名或选中后按 **F2**，可直接编辑文件夹名。按回车保存，Esc 取消。勾选论文后点 **移动到…**，正文和配对 SI 会一起移动。若目标同名或附件缺失，本批会停止。空分类也会显示。在资源管理器中调整文件后，运行 `update-index.cmd`。程序用文件内容的 SHA-256 识别条目，改名、换目录仍能对应原笔记。内容相同的副本只计一次，个别文件缺失、名称不规范或 SI 找不到正文时，更新窗口会列出文件名。修改 PDF 内容（包括在 PDF 本身写批注）会改变其内容标识。
 
 <a id="ai-update-zh"></a>
 
@@ -179,7 +203,7 @@ py -3 shanhai.py open
 3. 执行 `py -3 shanhai.py review-template review.json`，让 AI 按原文补全中英文题名、中文摘要、作者、页码或文章号、DOI、主题、软件及页码依据。在待导入的 JSON 中只保留本批条目，核对后执行 `py -3 shanhai.py import-review review.json`。刷新浏览器即可看到补充内容。
 4. 模板工具要求输出文件名尚未存在；下一批可用 `intake-02.json`、`review-02.json`。默认跳过已填写核查依据的条目，需要复核全库时加 `--all`。导入按稳定 ID 匹配；省略字段或留空会保留已有值。
 
-新文件可以先用文件名入库，再补充文献元数据。程序使用全文字匹配检索已建索引的题名、摘要、标签、作者、来源、文件名及 DOI；中文摘要和软件使用依据由人或 AI 按原文填写。期刊缩写和题名都包含连字符时，请在核查模板中明确两项字段。
+新文件可以先用文件名入库，再补充文献元数据。题录检索覆盖题名、摘要、标签、作者、来源、文件名及 DOI，启用本地全文检索后还可按页查正文及 SI；中文摘要和软件使用依据由人或 AI 按原文填写。期刊缩写和题名都包含连字符时，请在核查模板中明确两项字段。
 
 ### 检索、笔记和导出
 

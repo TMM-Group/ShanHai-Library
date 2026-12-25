@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for i,n in enumerate(names):(root/'铁电与多铁'/('2026-PRB-'+n+'.pdf')).write_bytes(demo_pdf('Sample '+str(i)))
     run('update');papers=json.loads((root/'.shanhai/catalog.json').read_text())
     review=base/'reviews.json';review.write_text(json.dumps({'papers':[{'id':p['id'],'authors':['Doe, Jane'],'tags':['铁电'],'software':['VASP'],'title_en':'Study '+p['title_zh'],'abstract_zh':'测试摘要'} for p in papers]}));run('import-review',str(review))
-    server=subprocess.Popen([sys.executable,str(app/'shanhai.py'),'open','--no-browser'],stdout=subprocess.DEVNULL)
+    server=subprocess.Popen([sys.executable,str(app/'shanhai.py'),'open','--no-browser','--no-index'],stdout=subprocess.DEVNULL)
     try:
         url=f'http://127.0.0.1:{port}'
         for i in range(100):
@@ -69,8 +69,12 @@ with tempfile.TemporaryDirectory() as tmp:
             p.locator('#move-selected').click();p.locator('#group-target').select_option('Nitride papers')
             p.locator('#apply-group').click();p.locator('#category-dialog').wait_for(state='hidden')
             assert len(list((root/'Nitride papers').glob('*.pdf')))==3
-            p.locator('#rename-category').click();name.fill("Polar nitrides");p.locator('#apply-group').click()
-            p.locator('#category-dialog').wait_for(state='hidden')
+            p.locator('#categories .active').press("F2")
+            editor=p.locator('#folder-editor')
+            editor.press('Escape')
+            p.locator('#categories .active').dblclick()
+            editor.fill("Polar nitrides");editor.press("Enter")
+            p.locator('#categories .active').filter(has_text="Polar nitrides").wait_for()
             assert len(list((root/'Polar nitrides').glob('*.pdf')))==3
             p.reload();assert len(p.locator('.paper').all())==2
             assert any(p.locator('.paper-title').nth(i).click() is None and p.locator('#detail textarea').input_value()=='我的笔记' for i in range(2))

@@ -1,5 +1,27 @@
 # <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
 
+**20261225** · [PDF search and MCP](docs/Search-MCP.md#english) · [中文](README.md)
+
+Install the optional PDF reader with `enable-search.cmd` and start `open-library.cmd`. Search papers and SI by page on your computer. DeepSeek and Kimi are optional. Only explicitly submitted AI queries use an external provider.
+
+## DeepSeek Harness desktop plugin v0.2.0
+
+Open **Plugins → Add plugin**, paste the entire URL below and choose **Install → Enable now**. DSH fetches the plugin for you. Restart Desktop if the sidebar entry is missing. Select **ShanHai Library** (山海文献库) in the sidebar and choose an empty folder or an existing public ShanHai library.
+
+```text
+https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.tar.gz
+```
+
+For command-line installation, open Desktop at least once, quit it completely, then use the CLI installed by Desktop. The default branch includes the standalone app, desktop plugin and MCP server.
+
+```powershell
+dsh plugin --profile desktop add "github:TMM-Group/ShanHai-Library#main"
+```
+
+The optional AI tool shares metadata and paths with sessions on the same host for 15 minutes after you enable access. Inspect and confirm proposals before applying them. [Plugin guide in Chinese](docs/DSH.md)
+
+## Standalone app
+
 [中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Download the student ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/heads/main.zip)
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.
@@ -10,7 +32,7 @@ Build a searchable library from the PDFs on your own computer. A paper and its s
 
 ## First run on Windows
 
-1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. The program uses the standard library. Running it requires no pip packages, API keys, or GitHub account. [Python for Windows](https://www.python.org/downloads/windows/)
+1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. Basic cataloguing uses the standard library. PDF indexing requires the optional search dependencies. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\shanhai-library`.
 3. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
 4. Place one PDF in a category folder and name it as shown below. Double-click **`update-index.cmd`**, then **`open-library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
@@ -26,7 +48,7 @@ Both launchers are in the application folder. Source files are in `src/`, the HT
 | Unreviewed download | Drop it in `Inbox`. File it manually or ask a local AI assistant to prepare a filing plan. |
 | arXiv preprint | Use `arXiv` as its source. Keep the preprint identifier and year separate from a verified journal publication. |
 
-After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Select a category and click **Rename** to rename it on disk. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
+After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Double-click the category or press **F2** to rename the folder. Press Enter to save or Esc to cancel. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes, including saving annotations inside a PDF, changes its identity.
 
 <a id="ai-update-en"></a>
 
