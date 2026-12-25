@@ -8,7 +8,7 @@
     {
       "name": "dsh-shanhai-library",
       "author": "Tang Materials Modeling Group",
-      "homepage": "https://github.com/TMM-Group/ShanHai-Library/tree/dsh-plugin#readme",
+      "homepage": "https://github.com/TMM-Group/ShanHai-Library#readme",
       "keywords": [
         "dsh-plugin",
         "deepseek-harness",
@@ -20,21 +20,36 @@
         "论文",
         "支持材料",
         "科研",
-        "山海"
+        "山海",
+        "mcp",
+        "full-text-search",
+        "全文检索"
       ],
       "title": {
         "zh": "山海文献库",
         "en": "ShanHai Library"
       },
       "description": {
-        "zh": "从左侧栏管理本机论文、支持材料和阅读笔记，按主题或软件检索，可选 AI 辅助归档。",
-        "en": "Open a local library from the sidebar. Manage papers, supporting information, notes, exports and optional AI filing proposals."
+        "zh": "从左侧栏检索论文和支持材料，定位命中页。支持独立版、只读 MCP 及可选 AI 辅助归档。",
+        "en": "Find papers and SI in the sidebar with local PDF search, matched pages, optional AI proposals and a separate read-only MCP server."
       },
       "repository": {
         "url": "https://github.com/TMM-Group/ShanHai-Library"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHRpdGxlPlNoYW5IYWkgTGlicmFyeTwvdGl0bGU+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzExNjk1NiIvPgogIDxzdmcgeD0iMyIgeT0iMyIgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiB2aWV3Qm94PSIwIDAgMzIgMzIiPgogICAgPHBhdGggZD0ibTMgMjEgOC0xMyA2IDEwIDQtNiA4IDEwTTMgMjZxNC00IDktMXQ5LTEgOCAxIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgPC9zdmc+Cjwvc3ZnPgo=",
       "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798199801,
+          "engines": {
+            "dsh": ">=0.2.2-0 <0.4.0-0 || >=0.4.0-0 <0.5.0-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/TMM-Group/ShanHai-Library",
+            "commit": "0a1a5f6f531e44cc8e8674f3155f4c98571f1455"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1797083557,
