@@ -159,13 +159,16 @@ def plan(root, stage, papers, groups, request):
         source.mkdir()
         return [operation(root, source, target)], []
     source = root / old
+    from . import pdf_recycle
+    recycled = pdf_recycle.stored(root/".shanhai")
     changed = []
     for paper in papers:
         affected = False
         for doc in paper["docs"]:
             rel = Path(doc["path"])
             if rel.parts[0] == old:
-                indexed_pdf(root, groups, doc)
+                if doc["id"] not in recycled:
+                    indexed_pdf(root, groups, doc)
                 doc["path"] = (Path(name) / Path(*rel.parts[1:])).as_posix()
                 if doc["role"] == "main":
                     paper["category"] = name

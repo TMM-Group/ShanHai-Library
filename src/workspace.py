@@ -28,8 +28,19 @@ def enrich(data, rows):
         for key in ("volume","issue","pages","authors"):
             if not row.get(key) and cite.get(key):
                 row[key]=cite[key]
-        if cite.get("article"):
-            row.setdefault("article_number",cite["article"])
+        # The local importer records the PDF length in pages. Citation pages are
+        # independent, and may only be present in the cached journal metadata.
+        if "documents" in row and type(row.get("pages")) is int:
+            row["pdf_page_count"]=row["pages"]
+            if cite.get("pages"):
+                row["citation_pages"]=str(cite["pages"])
+        if cite.get("article") and not row.get("article_number"):
+            row["article_number"]=cite["article"]
+        # Strict APS article IDs only. Never infer a locator from a generic DOI suffix.
+        aps=re.fullmatch(r"(?:https?://(?:dx\.)?doi\.org/)?10\.1103/(?:PhysRev(?:[ABCDE]|X|Lett|Applied|Fluids|Materials|Research|AccelBeams|PhysEducRes)|RevModPhys)\.(\d+)\.(\d{6})",
+                         (row.get("doi") or "").strip(),re.I)
+        if aps and str(row.get("volume"))==aps[1] and not row.get("article_number"):
+            row["article_number"]=aps[2]
         if not row.get("abstract_en") and row.get("source_excerpt_en"):
             row["abstract_en"]=row["source_excerpt_en"]
         if row.get("publication"):
@@ -69,7 +80,7 @@ def compact(p):
 
 def fields(p):
     return {k:p[k] for k in ("id","abstract_zh","abstract_en","summary_kind","read_scope","volume",
-            "pages","issue","article_number","publication_url","publication_status","publication_doi",
+            "pages","pdf_page_count","citation_pages","issue","article_number","publication_url","publication_status","publication_doi",
             "original_names","evidence") if p.get(k)}
 
 
@@ -77,8 +88,8 @@ def render(payload,frame=False):
     def source(name):
         return (APP/"src"/name).read_text("utf8")
     layout=(APP/"templates/library.html").read_text("utf8")
-    css="\n".join(source(k) for k in ("library.css","studio.css","comparison.css"))
-    js=source("library.js").replace("/* SEARCH_SCRIPT */",source("search.js")).replace("/* STUDIO */",source("studio.js"))
+    css="\n".join(source(k) for k in ("library.css","studio.css","comparison.css","parsing.css"))
+    js=source("library.js").replace("/* SEARCH_SCRIPT */",source("search.js")+"\n"+source("parsing.js")).replace("/* STUDIO */",source("studio.js"))
     js=source("comparison.js")+"\n;\n"+js
     if frame:
         js=(APP/"dsh/frame.js").read_text("utf8")+"\n;\n"+js
@@ -137,7 +148,7 @@ def service(data, op, req):
         if not q or ident not in catalog(data):
             raise ValueError("Invalid paper or query")
         search=local_search.Search()
-        results=search.find({"q":q,"si":True,"refs":True,"expand":False})
+        results=search.find({"q":q,"si":True,"refs":True,"expand":False,"enhanced":req.get("enhanced",True)})
         return {"items":search.evidence(dict(key=results["key"],ids=[ident],limit=100)).get(ident,[])}
     if op.startswith("compare"):
         if __package__:
@@ -145,7 +156,20 @@ def service(data, op, req):
         else:
             import comparison
         return comparison.handle(data,op,req)
-    return store_for(data).handle(op,req)
+    from . import pdf_recycle
+    store=store_for(data)
+    if op in ("merge","unmerge"):
+        removed=pdf_recycle.stored(data)
+        if removed:
+            groups=store.handle("state")["versions"]
+            members={req.get("id"),*req.get("ids",[])}
+            if members & removed or any(members.intersection([pid,*ids]) and removed.intersection(ids)
+                                          for pid,ids in groups.items()):
+                raise ValueError("请在独立版中恢复回收站的 PDF 后再拆分或合并。")
+    result=store.handle(op,req)
+    if op in ("state","write","merge","unmerge") and "versions" in result:
+        result["recycled"]=sorted(pdf_recycle.stored(data))
+    return result
 
 
 @lru_cache(maxsize=1)

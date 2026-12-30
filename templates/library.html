@@ -1,5 +1,10 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>山海 · ShanHai Library</title><style>/* APP_STYLE */</style></head>
-<body><header><button id="nav-toggle" aria-controls="nav" aria-label="学科分类 / Categories">☰</button><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 21 8-13 6 10 4-6 8 10M3 26q4-4 9-1t9-1 8 1"/></svg><h1>山海 <span>ShanHai Library</span></h1></div><div class="end"><button id="duplicates" data-t="版本管理|Versions"></button><select id="theme" aria-label="主题 / Theme"><option value="auto" data-t="跟随系统|System"></option><option value="light" data-t="浅色|Light"></option><option value="dark" data-t="深色|Dark"></option></select><button id="lang">English</button><button id="export-toggle" aria-controls="exports" data-t="导出|Export"></button><button id="detail-toggle" aria-controls="detail" aria-label="文献详情 / Details">◧</button></div></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="application-version" content="2.1.0"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>山海 · ShanHai Library</title><style>/* APP_STYLE */</style></head>
+<body><header><button id="nav-toggle" aria-controls="nav" aria-label="学科分类 / Categories">☰</button><div class="brand" title="ShanHai Library 2.1.0 · 20261230"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 21 8-13 6 10 4-6 8 10M3 26q4-4 9-1t9-1 8 1"/></svg><h1>山海 <span>ShanHai Library</span></h1></div><div class="end"><div class="library-tools">
+<button id="tool-toggle" aria-expanded="false" aria-controls="tool-list"><span data-t="文献工具|Tools"></span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="tool-list" hidden>
+<button id="parse-open" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M7 12h10M7 9h10M7 15h7"/></svg><span><b data-t="识别 PDF 页面|Recognize PDF pages"></b><small data-t="补充扫描文字、表格和公式|Read scans, tables and formulas"></small></span></button>
+<button id="duplicates" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1m6-1 2 2 4-4"/></svg><span><b data-t="文献查重与合并|Find duplicates"></b><small data-t="核对、合并或拆分同一论文的不同版本|Review, group or separate paper versions"></small></span></button>
+</div></div><select id="theme" aria-label="主题 / Theme"><option value="auto" data-t="跟随系统|System"></option><option value="light" data-t="浅色|Light"></option><option value="dark" data-t="深色|Dark"></option></select><button id="lang">English</button><button id="export-toggle" aria-controls="exports" data-t="导出|Export"></button><button id="detail-toggle" aria-controls="detail" aria-label="文献详情 / Details">◧</button></div></header>
 <div id="shell"><aside id="nav"><h2 data-t="我的书架|Bookshelf"></h2><div id="shelves"></div><div class="category-heading"><h2 data-t="我的课题|Projects"></h2><button id="add-project" title="新建课题 / New project">＋</button></div><div id="projects"></div>
 <div class="category-heading"><h2 data-t="智能文献夹|Smart folders"></h2><button id="save-query" title="保存当前搜索 / Save search">＋</button></div><div id="saved"></div><details id="history-wrap" hidden><summary data-t="最近检索|Recent searches"></summary><div id="recent"></div></details>
 <div class="category-heading"><h2 data-t="学科分类|Categories"></h2><button id="new-category" aria-label="新建分类 / New category">＋</button></div><div id="categories"></div><div id="persistence" role="status"></div></aside>
@@ -8,15 +13,23 @@
 <div class="controls"><select id="format" aria-label="导出格式 / Format"><option value="ris">EndNote / Zotero · RIS</option><option value="enw">EndNote · ENW</option><option value="bib">BibTeX</option><option value="md" data-t="阅读汇总 · Markdown|Reading digest · Markdown"></option><option value="csv">CSV</option><option value="zip" data-t="所选 PDF · ZIP|Selected PDFs · ZIP"></option></select><label id="si-wrap" hidden><input type="checkbox" id="with-si"> <span data-t="包含支持材料（SI）|Include supporting information (SI)"></span></label><button class="primary" id="download" data-t="导出所选|Export selection"></button></div>
 <details><summary data-t="阅读记录与标签备份|Reading data and tag backup"></summary><button id="backup" data-t="导出备份|Back up"></button> <button id="restore" data-t="导入备份|Restore"></button><input hidden id="upload" type="file" accept=".json"></details></section>
 <p id="message" role="status" hidden></p>
-<div class="layout"><section id="catalog"><div id="stick"><div class="search"><select id="area" aria-label="检索方式 / Search mode"><option value="full" data-t="本地全文|Full text"></option><option value="quick" data-t="题录与摘要|Metadata"></option><option value="ai" data-t="AI 智能搜索|AI search"></option></select><input id="query" type="search" aria-label="搜索 / Search"><button id="ask" hidden class="primary" data-t="AI 搜索|Ask AI"></button><button id="filters" data-t="筛选|Filters"></button><button id="preferences" aria-label="搜索设置 / Search settings" title="搜索设置 / Search settings">⚙</button></div>
+<div class="layout"><section id="catalog"><div id="stick"><div class="search"><select id="area" aria-label="检索方式 / Search mode"><option value="full" data-t="本地全文|Full text"></option><option value="quick" data-t="题录与摘要|Metadata"></option><option value="ai" data-t="AI 智能搜索|AI search"></option></select><div class="query-field"><input id="query" type="search" aria-label="搜索 / Search"><button id="syntax-open" aria-expanded="false" aria-controls="examples" title="检索示例 / Search examples" aria-label="检索示例 / Search examples"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M7.8 7.4a2.3 2.3 0 0 1 4.5.6c0 1.8-2.3 1.9-2.3 3.5M10 14h.01"/></svg><span data-t="示例|Examples"></span></button></div><button id="ask" hidden class="primary" data-t="AI 搜索|Ask AI"></button><button id="filters" aria-expanded="false" aria-controls="filters-menu" data-t="高级筛选|Filters"></button><button id="preferences" aria-label="搜索设置 / Search settings" title="搜索设置 / Search settings">⚙</button></div>
+<div id="examples" hidden></div>
 <div id="search-info" hidden><span role="status" id="query-status"></span> <button id="explain" hidden data-t="检索词|Terms"></button> <button id="analyze" hidden data-t="深入分析|Analyze"></button></div>
 <div id="plan" hidden></div><div id="filters-menu" class="search filters" hidden>
-<select id="yr" aria-label="年份 / Year"></select><select id="journal" aria-label="期刊 / Journal"></select><select id="has" aria-label="附件 / Files"><option value="" data-t="全部附件|Any files"></option><option value="si" data-t="包含 SI|With SI"></option><option value="no" data-t="仅正文|Only main PDF"></option><option value="missing" data-t="待定位|Missing"></option></select><select id="progress" aria-label="摘要来源 / Summary"></select><select id="tag-filter" aria-label="标签筛选 / Tag filter"></select><button id="reset" data-t="重置筛选|Reset"></button><button id="apply-filter" class="primary" data-t="完成|Done"></button></div><div id="chips"></div><div class="list-head"><strong id="count"></strong><button id="picked" hidden></button><button id="compare" hidden data-t="对比|Compare"></button><button id="to-project" hidden data-t="加入课题|Add to project"></button><button id="move-selected" data-t="移动到…|Move to…" disabled></button><select id="density" aria-label="视图 / View"><option value="standard" data-t="标准|Standard"></option><option value="compact" data-t="紧凑|Compact"></option><option value="detailed" data-t="详细|Detailed"></option></select><select id="sort" aria-label="排序 / Sort"><option value="relevance" hidden data-t="相关性|Relevance"></option><option value="new" selected data-t="最近收录|Recently added"></option><option value="year" data-t="年份从新到旧|Newest year"></option><option value="title" data-t="按题名|Title A–Z"></option></select></div></div><div id="list" tabindex="-1"></div><div class="pages"><button id="prev" data-t="上一页|Previous"></button><span id="page"></span><button id="next" data-t="下一页|Next"></button></div></section>
+<select id="yr" aria-label="年份 / Year"></select><select id="journal" aria-label="期刊 / Journal"></select><select id="has" aria-label="附件 / Files"><option value="" data-t="补充材料状态|File status"></option><option value="si" data-t="有补充材料|Has SI"></option><option value="no" data-t="无补充材料|No SI"></option><option value="missing" data-t="待定位|Missing"></option></select><select id="progress" aria-label="摘要来源 / Summary"></select><select id="tag-filter" aria-label="标签筛选 / Tag filter"></select>
+<div id="pdf-search-options">
+<label id="si-filter"><input type="checkbox" id="include-si" checked><span data-t="同时搜索补充材料（SI）|Search supplementary files (SI)"></span></label>
+<label id="page-filter"><input type="checkbox" id="include-samePage" aria-describedby="page-filter-hint"><span data-t="同页匹配|Same page"></span><small id="page-filter-hint" data-t="关键词需出现在同一 PDF 页|Match keywords on one PDF page"></small></label>
+<div id="saved-scope">
+<label id="saved-toggle"><input type="checkbox" id="include-enhanced" aria-describedby="saved-hint"><span data-t="搜索手动识别的内容|Search saved page recognition results"></span></label>
+<small id="saved-hint"></small>
+</div></div>
+<button id="reset" data-t="重置筛选|Reset"></button><button id="apply-filter" class="primary" data-t="完成|Done"></button></div><div id="chips"></div><div class="list-head"><strong id="count"></strong><button id="picked" hidden></button><button id="compare" hidden data-t="对比|Compare"></button><button id="to-project" hidden data-t="添加到课题|Add to project"></button><button id="move-selected" data-t="移动到…|Move to…" disabled></button><select id="density" aria-label="视图 / View"><option value="standard" data-t="标准|Standard"></option><option value="compact" data-t="紧凑|Compact"></option><option value="detailed" data-t="详细|Detailed"></option></select><select id="sort" aria-label="排序 / Sort"><option value="relevance" hidden data-t="相关性|Relevance"></option><option value="new" selected data-t="最近收录|Recently added"></option><option value="year" data-t="年份从新到旧|Newest year"></option><option value="title" data-t="按题名|Title A–Z"></option></select></div></div><div id="list" tabindex="-1"></div><div class="pages"><button id="prev" data-t="上一页|Previous"></button><span id="page"></span><button id="next" data-t="下一页|Next"></button></div></section>
 <div class="grip" id="right-grip" role="separator" aria-orientation="vertical" aria-label="详情宽度 / Detail width" tabindex="0"></div><aside id="detail" aria-label="文献详情 / Paper details"></aside></div></main></div>
 <dialog id="find-settings" class="search-dialog">
 <h2 data-t="搜索设置|Search settings"></h2>
 <div class="search-checks">
-<label><input type="checkbox" id="include-si" checked><span data-t="包括补充材料（SI）|Include SI"></span></label>
 <label><input type="checkbox" id="include-refs"><span data-t="包括参考文献|Include references"></span></label>
 <label><input type="checkbox" id="include-expand" checked><span data-t="中英文术语与缩写|Bilingual terms"></span></label>
 <label><input type="checkbox" id="include-topics"><span data-t="扩展相近主题|Related papers"></span></label>
@@ -26,7 +39,7 @@
 <label><span data-t="每行一组，用竖线分隔别名|Separate aliases with a vertical bar."></span>
 <textarea id="glossary" maxlength="16000" placeholder="BaTiO3|BTO|钛酸钡"></textarea></label></details>
 <p id="coverage" role="status"></p>
-<div id="index-actions"><button id="reindex" data-t="增量更新|Update index"></button> <button id="ocr" data-t="识别扫描页|Run OCR"></button></div>
+<div id="index-actions"><button id="parse-settings" data-t="识别 PDF 页面|Recognize pages"></button> <button id="reindex" data-t="更新全文索引|Update text index"></button> <button id="ocr" data-t="重试未识别页|Retry pending OCR"></button></div>
 <section id="provider-box"><h3 data-t="AI 智能搜索（可选）|AI search (optional)"></h3>
 <p data-t="按回车或点击 AI 搜索才发送问题，服务商可能计费。分析前需确认所选片段。|Submit to send your query to the selected provider. Costs may apply. Review excerpts before analysis."></p>
 <div class="controls"><select id="provider" aria-label="API"><option value="deepseek">DeepSeek</option><option value="kimi">Kimi</option></select>
@@ -35,6 +48,35 @@
 <div id="key-note"></div><button id="forget" hidden data-t="清除已存密钥|Forget stored key"></button></section>
 <p id="config-error" role="alert"></p>
 <footer><button data-close data-t="取消|Cancel"></button> <button class="primary" id="save-config" data-t="保存|Save"></button></footer></dialog>
+<dialog id="parse-dialog" class="search-dialog" aria-labelledby="parse-title">
+<div class="parse-top"><h2 id="parse-title" data-t="识别 PDF 页面|Recognize PDF pages"></h2><button id="parse-close" aria-label="关闭 / Close" data-close>×</button></div>
+<p id="recognition-guide" data-t="更新时自动提取文字，只对疑似扫描或乱码页尝试轻量识别。需要补查表格、公式时，可手动选择工具和页码。|Updates extract text and run lightweight OCR only on suspected scans or garbled pages. Select specific pages for manual recognition."></p>
+<div id="scan-summary"></div>
+<fieldset class="model-choices"><legend data-t="选择识别工具|Recognition engine"></legend>
+<label><input name="engine" type="radio" value="local" checked><span><b>RapidOCR</b><small data-t="轻量扫描文字识别|Lightweight OCR"></small></span><i id="stat-local"></i></label>
+<label><input name="engine" type="radio" value="mineru"><span><b>MinerU</b><small data-t="多栏排版、公式与表格|Layouts, formulas and tables"></small></span><i id="stat-mineru"></i></label>
+<label><input name="engine" type="radio" value="dtocr"><span><b>DT-OCR</b><small data-t="学术文本与数学公式|Academic text and math"></small></span><i id="stat-dtocr"></i></label>
+<label><input name="engine" type="radio" value="paddle"><span><b>PaddleOCR-VL</b><small data-t="中英混排与复杂表格|Multilingual text and tables"></small></span><i id="stat-paddle"></i></label>
+</fieldset>
+<div id="engine-line"><span id="engine-summary"></span><button id="parse-test" data-t="测试样例|Run sample"></button></div>
+<div id="install-hint" hidden>
+<span data-t="可选组件，需联网下载并占用较多空间。在程序目录运行以下命令，或改用本机服务。|Optional download with a large disk footprint. Run in the app folder or use a local service."></span>
+<code id="install-command"></code>
+<small data-t="安装步骤见 docs/search-preview.md，安装后重新打开此窗口。|See docs/search-preview.md. Reopen this dialog after installation."></small></div>
+<details id="service-config"><summary data-t="运行方式与本机服务|Runtime and local services"></summary>
+<div class="controls"><select id="engine-mode" aria-label="运行方式 / Runtime"><option value="offline" data-t="离线模型 · CPU|Offline · CPU"></option><option value="service" data-t="本机 HTTP 服务|Local HTTP"></option></select>
+<label id="engine-endpoint">127.0.0.1 : <input type="number" min="1024" max="65535" id="engine-port" aria-label="本机端口 / Port"></label></div>
+<p id="service-tip"></p></details>
+<div class="parse-params">
+<label><b data-t="处理范围|Scope"></b><select id="parse-scope"><option value="current" data-t="当前论文|Current paper"></option><option value="chosen" data-t="已勾选的论文|Selected papers"></option><option value="pending" data-t="全库待识别页|Pending OCR pages"></option></select></label>
+<label id="range-row"><b data-t="每份 PDF 的页码|Pages per PDF"></b><input id="parse-range" value="1" placeholder="1, 3-5" maxlength="120"></label>
+</div>
+<p id="scope-hint"></p>
+<div class="parse-flags"><label><input type="checkbox" id="parse-si"><span data-t="同时处理补充材料（SI）|Include SI"></span></label><label><input type="checkbox" id="parse-force"><span data-t="重做已完成页|Reprocess existing pages"></span></label></div>
+<div id="parse-status" role="status" aria-live="polite"></div><progress id="parse-progress" hidden></progress>
+<div id="parse-info-text" data-t="识别可能较慢，可随时停止。已完成的页面会保存，可在「高级筛选」中选择是否搜索这些内容。|Recognition can take time. Stop at any point. Use Filters to include or exclude saved results."></div>
+<footer><button id="parse-stop" hidden data-t="停止任务|Stop"></button><button id="parse-hide" data-close data-t="关闭|Close"></button> <button class="primary" id="parse-run" data-t="开始识别|Start recognition"></button></footer>
+</dialog>
 <dialog id="deep" class="search-dialog"><h2 data-t="深入分析|Analyze excerpts"></h2>
 <p id="destination"></p><div id="items"></div><footer><button data-close data-t="关闭|Close"></button>
 <button class="primary" id="confirm-send" data-t="确认发送所选片段|Send selected excerpts"></button></footer>
@@ -48,6 +90,6 @@
     <footer><button type="button" id="cancel-group" data-t="取消|Cancel"></button><button class="primary" type="submit" id="apply-group"></button></footer>
   </form>
 </dialog>
-<dialog id="workspace-modal" class="search-dialog"><div class="row-head"><h2 id="modal-title"></h2><button id="close-modal" aria-label="关闭 / Close">×</button></div><div id="modal-content"></div><p id="modal-error" role="alert"></p></dialog>
+<dialog id="workspace-modal" class="search-dialog" aria-labelledby="modal-title"><div class="row-head"><h2 id="modal-title"></h2><button id="close-modal" aria-label="关闭 / Close">×</button></div><div id="modal-content"></div><p id="modal-error" role="alert"></p></dialog>
 <dialog id="pdf-preview" class="search-dialog"><div class="row-head"><h2 id="pdf-heading"></h2><button id="close-pdf" aria-label="关闭 / Close">×</button></div><iframe id="pdf-frame" title="PDF"></iframe></dialog>
 <script id="data" type="application/json">__LIBRARY_JSON__</script><script id="offline-data" type="application/octet-stream"><!-- OFFLINE --></script><script>/* APP_SCRIPT */</script></body></html>

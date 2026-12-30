@@ -11,9 +11,11 @@ const allFiles=p=>parts(p.id).flatMap(x=>x.docs);
 const owner=id=>owners.get(id)||id;
 const hitsFor=p=>parts(p.id).reduce((n,x)=>n+(matchesNow?.hitCounts?.[x.id]||0),0);
 function safe(fn){return async(...args)=>{try{await fn(...args);}catch(e){if($('workspace-modal').open)$('modal-error').textContent=e.message;else notice(e.message);}}}
-function modal(title){
+function modal(title,versions=false){
+ $('workspace-modal').classList.toggle('versions-dialog',versions);
  const host=$('modal-content');host.replaceChildren();$('modal-title').textContent=title;$('modal-error').textContent='';
  if(!$('workspace-modal').open)$('workspace-modal').showModal();
+ host.scrollTop=0;$('workspace-modal').scrollTop=0;
  return host;
 }
 function closeModal(){$('workspace-modal').close();}
@@ -29,6 +31,17 @@ function normalizeLegacy(value){
  return out;
 }
 function onlineState(s){
+ const recycled=new Set(s.recycled||[]);
+ for(const id of new Set([...(workspace.recycled||[]),...recycled])){
+  const p=byId.get(id),doc=p&&mainDoc(p);
+  if(doc){
+   if(recycled.has(id)){doc.recycled=true;doc.missing=true;}
+   else if(doc.recycled){delete doc.recycled;doc.missing=false;}
+  }
+ }
+ if(panel&&Object.hasOwn(s,'recognizedPages')){
+  parseInfo={recognizedPages:s.recognizedPages};syncSavedPages();
+ }
  workspace=s;owners.clear();
  for(const [id,list] of Object.entries(s.versions||{}))if(byId.has(id))for(const k of list)owners.set(k,id);
  for(const [id,next] of Object.entries(s.aliases||{}))if(byId.has(next))owners.set(id,next);
@@ -144,6 +157,21 @@ function smartSnapshot(){
  return {q:$('query').value.trim(),flags:{...flags},filters:{cat,yr:$('yr').value,journal:$('journal').value,
   has:$('has').value,progress:$('progress').value,tags:[...selectedTags],shelf,mode:$('area').value==='quick'?'quick':'full'}};
 }
+function setSearchScope(changes){
+ Object.assign(flags,changes);save('search',flags);syncModes();searchNow();
+}
+function showFilters(open){
+ $('filters-menu').hidden=!open;
+ $('filters').setAttribute('aria-expanded',String(open));
+ if(open){
+  closeExamples();showTools(false);
+  if(!panel&&!parseWaiting&&!parseInfo?.job.running)parseRequest('parse-info');
+  if(innerWidth<=850){
+   togglePane('nav',false,false);
+   togglePane('info',false,false);
+  }
+ }
+}
 function filterDefaults(){
  cat='';shelf='all';currentProject='';selectedTags.clear();
  for(const id of ['yr','journal','has','progress'])$(id).value='';
@@ -152,7 +180,7 @@ function openSaved(item){
  const f=item.filters||{};filterDefaults();cat=f.cat||'';shelf=f.shelf||'all';
  for(const k of ['yr','journal','has','progress'])$(k).value=f[k]||'';
  for(const k of f.tags||[])selectedTags.add(k);
- Object.assign(flags,item.flags||{});$('area').value=f.mode==='quick'?'quick':'full';
+ Object.assign(flags,{samePage:false,enhanced:true},item.flags||{});$('area').value=f.mode==='quick'?'quick':'full';syncModes();
  $('query').value=item.q;setHint();searchNow();
 }
 function editItem(kind,item=null,ids=[]){
@@ -183,7 +211,8 @@ function confirmAction(host,msg){
  });
 }
 function projectPicker(ids){
- const host=modal(T('加入课题 · ','Add to project · ')+ids.length);
+ const host=modal(T('添加到课题 · '+ids.length+' 篇','Add to project · '+ids.length));
+ host.append(node('p','hint',T('将文献收录到课题中，PDF 保留在原文件夹。','Papers are linked to projects. Files stay in place.')));
  for(const pr of workspace.projects){
   const all=ids.every(k=>pr.ids.includes(k)),row=node('div','dialog-row');
   row.append(node('strong','',pr.name),button(all?T('从课题移除','Remove from project'):T('加入','Add'),safe(async()=>{
@@ -195,7 +224,7 @@ function projectPicker(ids){
 function showPicks(){
  const host=modal(T('已选文献 · ','Selection · ')+chosen.size);
  const actions=node('div','controls');
- actions.append(button(T('科研对比','Compare'),()=>{closeModal();comparePicks();},'primary'),button(T('加入课题','Add to project'),()=>projectPicker([...chosen])),
+ actions.append(button(T('科研对比','Compare'),()=>{closeModal();comparePicks();},'primary'),button(T('添加到课题','Add to project'),()=>projectPicker([...chosen])),
  button(T('清空选择','Clear selection'),()=>{chosen.clear();closeModal();renderList();exportState();}));host.append(actions);
  for(const id of chosen){
   const p=byId.get(id);if(!p)continue;
@@ -207,15 +236,33 @@ function comparePicks(){
  if(!chosen.size)return;
  return window.ShanhaiCompare.open({ids:[...chosen],api,jump,lang:language,allowAI:!panel});
 }
+let versionBusy=false;
+async function changeVersions(op,req){
+ if(versionBusy)return;
+ versionBusy=true;
+ try{
+  await flushRecords();
+  onlineState(await api(op,{...req,revision:workspace.revision,catalogRevision:lib.revision}));
+  pinned=false;refresh(true);
+  if($('query').value.trim())await searchNow();
+  if($('workspace-modal').open)await versionManager(0);
+ }finally{versionBusy=false;}
+}
 async function versionManager(offset=0){
- const host=modal(T('版本管理','Manage versions'));
- host.append(node('p','hint',T('合并后只显示一条记录，正文、SI 和各版本的笔记均保留。','Grouping preserves all files, notes and attachments.')));
- async function change(op,req){
-  await flushRecords();onlineState(await api(op,req));pinned=false;refresh(true);await versionManager(0);
+ const host=modal(T('文献查重与合并','Find duplicates'),true);
+ const canRecycle=!panel&&!lib.filesReadOnly&&workspace.canRecycle===true;
+ host.append(node('p','hint',T('合并后只显示主版本。默认保留全部 PDF，补充材料和各版本笔记始终保留。','Only the main record is shown. Keep all PDFs by default. Supplementary files and notes are always kept.')));
+ for(const id of canRecycle?workspace.recycled:[]){
+  const p=byId.get(id);if(!p)continue;
+  const row=node('div','dialog-row recycled');
+  row.append(node('span','',T('回收站 · ','Trash · ')+mainDoc(p).path),button(T('恢复 PDF','Restore PDF'),safe(()=>changeVersions('restore-pdf',{id})),'restore-pdf'));host.append(row);
  }
  for(const [id,others] of Object.entries(workspace.versions)){
   const row=node('div','dialog-row');
-  row.append(node('span','',parts(id).map(x=>title(x)).join(' · ')),button(T('拆分','Separate'),safe(()=>change('unmerge',{id}))));host.append(row);
+  const restore=others.some(k=>workspace.recycled?.includes(k));
+  const split=button(restore?T('拆分并恢复 PDF','Separate and restore'):T('拆分','Separate'),safe(()=>changeVersions('unmerge',{id})),'split-version');
+  if(restore&&!canRecycle){split.textContent=T('请在独立版恢复','Restore in standalone app');split.disabled=true;}
+  row.append(node('span','',parts(id).map(x=>title(x)).join(' · ')),split);host.append(row);
  }
  const loading=node('p','hint',T('正在核对 DOI、arXiv 和题名…','Checking DOI, arXiv and titles…'));host.append(loading);
  const r=await api('duplicates',{limit:15,offset});if(!host.contains(loading))return;
@@ -228,7 +275,27 @@ async function versionManager(offset=0){
    const p=byId.get(id),label=[p.year,p.journal_abbr||p.journal,title(p)].filter(Boolean).join(' · ');
    row.append(button(label,()=>previewPDF(p),'text-button'));main.append(option(id,label));
   }
-  row.append(main,button(T('合并展示','Group'),safe(()=>change('merge',{id:main.value,ids:ids.filter(i=>i!==main.value)}))));
+  const choose=node('label','main-choice',T('主版本','Main version'));
+  choose.append(main);
+  const actions=node('div','merge-actions');
+  const request=()=>({id:main.value,ids:ids.filter(i=>i!==main.value)});
+  actions.append(button(T('合并 · 保留全部 PDF','Merge and keep all PDFs'),safe(()=>changeVersions('merge',request())),'primary keep-pdfs'));
+  if(canRecycle&&ids.length===2){
+   const remove=button(T('合并 · 删除另一份 PDF','Merge and remove the other PDF'),safe(async()=>{
+    const req=request(),other=req.ids[0],keep=mainDoc(byId.get(req.id)),drop=mainDoc(byId.get(other));
+    if(!confirm(T('合并后，确认删除下面列出的另一份正文 PDF？\n\n保留\n'+keep.path+'\n\n移入文献库回收站\n'+drop.path+
+     '\n\n补充材料和笔记保留。可在此恢复，回收站仍占磁盘空间。',
+     'Merge and remove the other main PDF?\n\nKeep\n'+keep.path+'\n\nMove to library trash\n'+drop.path+
+     '\n\nNotes and supplements stay. Files in trash still use disk space.')))return;
+    await changeVersions('merge-delete',{...req,deletePdf:other,confirmDelete:true});
+   }),'remove-pdf');
+   const sync=()=>{
+    remove.disabled=ids.some(id=>!mainDoc(byId.get(id))||mainDoc(byId.get(id)).missing);
+    remove.title=T('确认后移入文献库回收站 · ','Confirm before moving to library trash · ')+(mainDoc(byId.get(request().ids[0]))?.path||'');
+   };
+   main.onchange=sync;sync();actions.append(remove);
+  }
+  row.append(choose,actions);
   host.append(row);
  }
  if(offset)host.append(button(T('上一页','Back'),safe(()=>versionManager(offset-15))));
@@ -370,23 +437,23 @@ async function showRelated(host,p){
   const entry=button(title(ref),()=>{pinned=true;tab='summary';current=ref.id;detail();},'recommend');
   entry.append(node('small','',x.reasons.join(' · ')));host.append(entry);
  }
- if(!host.childNodes.length)host.append(node('p','hint',T('暂无关联论文','No related papers')));
+ if(!host.childNodes.length)host.append(node('p','hint',T('暂无相似文献','No related papers')));
 }
 async function showEvidence(host,p){
- const search=node('input');search.type='search';search.placeholder=T('查找这篇论文与 SI · 回车','Find in this paper and SI · Enter');
+ const search=node('input');search.type='search';search.placeholder=T('在正文和补充材料中搜索，按回车确认','Find in this paper and SI · Enter');
  const lines=node('div','hit');lines.dataset.pid=p.id;host.append(search,lines);
  search.onkeydown=safe(async e=>{
   if(e.key!=='Enter'||e.isComposing||!search.value.trim())return;
   const q=search.value.trim();lines.textContent=T('正在检索…','Searching…');const items=[];
-  for(const x of parts(p.id))items.push(...(await api('within',{id:x.id,q})).items);
+  for(const x of parts(p.id))items.push(...(await api('within',{id:x.id,q,enhanced:flags.enhanced})).items);
   if(q!==search.value.trim())return;
   paint(lines,items);if(!items.length)lines.textContent=T('本篇未找到匹配','No matches here');
  });
  let hits=hitsFor(p);
- if(!matchesNow||!hits){lines.textContent=T('可在上方搜索本文。','Search within this paper above.');return;}
+ if(!matchesNow||!hits){lines.textContent=T('输入关键词，查看原文片段并跳转到对应页。','Search within this paper above.');return;}
  const criteria=matchesNow.criteria,key=matchesNow.key;
  let offset=0;
- const more=button(T('显示更多命中页','More pages'),safe(loadMore));host.append(more);
+ const more=button(T('查看更多匹配页','More pages'),safe(loadMore));host.append(more);
  async function loadMore(){
   const ids=parts(p.id).map(x=>x.id);
   const response=await api('evidence',{ids,limit:25,offset,key,...(panel?{criteria}:{})});
@@ -408,13 +475,20 @@ function bindStudio(){
  $('density').value=load('density','standard');document.body.dataset.density=$('density').value;
  $('density').onchange=()=>{save('density',$('density').value);document.body.dataset.density=$('density').value;renderList();};
  $('close-modal').onclick=closeModal;$('pdf-preview').onclose=()=>$('pdf-frame').removeAttribute('src');$('close-pdf').onclick=()=>$('pdf-preview').close();
- $('filters').onclick=()=>{$('filters-menu').hidden=!$('filters-menu').hidden;};
- $('apply-filter').onclick=()=>$('filters-menu').hidden=true;
- $('reset').onclick=()=>{filterDefaults();refresh(true);$('filters-menu').hidden=true;};
+ $('filters').onclick=()=>showFilters($('filters-menu').hidden);
+ $('apply-filter').onclick=()=>{showFilters(false);$('filters').focus();};
+ $('reset').onclick=()=>{
+  filterDefaults();showFilters(false);
+  if(flags.samePage||!flags.si||!flags.enhanced)setSearchScope({samePage:false,si:true,enhanced:true});else refresh(true);
+  $('filters').focus();
+ };
+ document.addEventListener('click',e=>{
+  if(!$('filters-menu').hidden&&!e.target.closest('#filters,#filters-menu'))showFilters(false);
+ });
  for(const id of ['yr','journal','has','progress'])$(id).onchange=()=>refresh(true);
  $('add-project').onclick=()=>editItem('project');$('save-query').onclick=()=>editItem('saved');
  $('picked').onclick=showPicks;$('to-project').onclick=()=>projectPicker([...chosen]);
- $('compare').onclick=safe(comparePicks);$('duplicates').onclick=safe(()=>versionManager());
+ $('compare').onclick=safe(comparePicks);$('duplicates').onclick=safe(()=>{showTools(false);return versionManager();});
  $('persistence').onclick=()=>safe(async()=>{
   if(!connected&&canWake){
    location.href='shanhai-pdf://search/'+lib.token;
@@ -443,8 +517,9 @@ function bindStudio(){
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&current){
    e.preventDefault();togglePane('info',true);tab='hits';detail();$('detail input[type=search]')?.focus();return;
   }
+  if(e.key==='Escape'&&!$('filters-menu').hidden){showFilters(false);$('filters').focus();return;}
   if(e.target.closest('input,textarea,select,[contenteditable]'))return;
-  if(e.key==='Escape'){$('filters-menu').hidden=true;if(innerWidth<=850)togglePane('info',false);}
+  if(e.key==='Escape'&&innerWidth<=850)togglePane('info',false);
   if(!shown.length)return;
   if(e.key===' '&&!e.target.closest('button,a')){e.preventDefault();previewPDF(byId.get(current)||shown[0]);}
   if(['ArrowDown','ArrowUp'].includes(e.key)){

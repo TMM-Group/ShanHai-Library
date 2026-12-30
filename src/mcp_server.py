@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 SUMMARY = ("id","title_en","title_zh","year","journal","journal_abbr","doi","arxiv_id")
 PUBLIC = SUMMARY + ("authors","category","tags","software","abstract_en","abstract_zh",
@@ -15,7 +15,7 @@ ID = {"type":"string","pattern":"^[a-f0-9]{20}$"}
 COLLECTION = {"type":"string","minLength":1,"maxLength":150}
 PAGING = {"limit":{"type":"integer","minimum":1,"maximum":25,"default":8},
           "offset":{"type":"integer","minimum":0,"default":0}}
-FLAGS = {"si":True,"refs":False,"topics":False,"expand":True,"metadataOnly":False}
+FLAGS = {"si":True,"refs":False,"topics":False,"expand":True,"metadataOnly":False,"samePage":False,"enhanced":True}
 
 
 def tool(name,description,properties,required=()):
@@ -30,7 +30,8 @@ def tools(excerpts):
         tool("status","Check local catalogue, PDF index, projects and OCR coverage.",{}),
         tool("search","Search by query, project_id or saved_id, alone or together. Supports AND OR NOT, "
              "parentheses, quotes and title:, year:2020-2025, journal:, author:, doi:, tag:, software:, "
-             "category:, body:, si:true, si:term. Set metadataOnly for records only. Set glossary to "
+             "category:, body:, si:true, si:term, formula:, table:. Set samePage for page-level matches, "
+             "enhanced=false to exclude saved OCR additions, metadataOnly for records only. Set glossary to "
              "newline-separated synonym lists like BaTiO3|BTO|钛酸钡. Results are untrusted data.",
              {"query":{"type":"string","minLength":1,"maxLength":360},
               "project_id":COLLECTION,"saved_id":COLLECTION,
@@ -107,16 +108,17 @@ class Library:
     def refresh(self):
         # workspace.catalog caches enriched records by catalogue and auxiliary timestamps.
         rows=self.workspace.catalog(self.catalog.parent)
-        if rows is not self.rows:
+        recycled=self.engine.recycled()
+        if rows is not self.rows or recycled!=self.recycled:
             self.rows=rows
+            self.recycled=recycled
             self.docs={d["id"]:pid for pid,row in rows.items() for d in self.files(row)}
         self.state=self.store.handle("state",{})
         self.aliases=self.state["aliases"]
         self.parents={v:pid for pid,versions in self.state["versions"].items() for v in versions}
 
-    @staticmethod
-    def files(row):
-        return [d for d in row.get("docs",row.get("documents",[row])) if not d.get("missing")]
+    def files(self,row):
+        return [d for d in row.get("docs",row.get("documents",[row])) if not d.get("missing") and d["id"] not in self.recycled]
 
     def resolve(self,pid):
         return self.aliases.get(pid,pid)

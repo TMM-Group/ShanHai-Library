@@ -44,7 +44,7 @@ class MCP(unittest.TestCase):
         packets = [json.loads(l) for l in out.splitlines()]
         self.assertEqual([p["id"] for p in packets],list(range(len(frames))))
         self.assertEqual(packets[0]["result"]["protocolVersion"],"2025-06-18")
-        self.assertEqual(packets[0]["result"]["serverInfo"]["version"],"2.0.0")
+        self.assertEqual(packets[0]["result"]["serverInfo"]["version"],"2.1.0")
         names = {item["name"].removeprefix("shanhai_") for item in packets[1]["result"]["tools"]}
         expected = {"status","search","paper","projects","saved","versions","duplicates","related"}
         self.assertEqual(names,expected | ({"page","compare"} if excerpts else set()))
@@ -94,10 +94,10 @@ class MCP(unittest.TestCase):
             "from pathlib import Path\nPROJECT=Path(__file__).resolve().parents[1]\n"
             "ROOT=PROJECT.parent\nDATA=PROJECT/'data'\nCATALOG=DATA/'catalog.json'\n",encoding="utf8")
         for name in ["mcp_server","local_search","query_language","workspace","research_store",
-                     "topic_vectors","fulltext_index"]:
+                     "topic_vectors","fulltext_index","page_index","page_engines","pdf_recycle","grouping"]:
             file=name+".py"
             code=(APP/"src"/file).read_text("utf8")
-            if name in ["topic_vectors","fulltext_index"]:
+            if name in ["topic_vectors","fulltext_index","page_index","page_engines","pdf_recycle","grouping"]:
                 code=code.replace("from .search_paths import","from library_paths import")
             (source/file).write_text(code,encoding="utf8")
         status,search=self.unpack(self.session([("status",{}),("search",{"query":"abstract:Legacy"})],

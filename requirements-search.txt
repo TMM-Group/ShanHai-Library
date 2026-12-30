@@ -1,2 +1,4 @@
 pypdfium2>=4.30,<6
+Pillow>=10.4
+rapidocr-onnxruntime>=1.2.3,<2
 pywin32>=306; sys_platform == 'win32'

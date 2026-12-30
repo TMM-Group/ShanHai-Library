@@ -1,6 +1,6 @@
 {
   "name": "dsh-shanhai-library",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "山海文献库 · Local research workspace for materials science, computational research, PDF & SI search and comparison",
   "license": "MIT",
   "type": "module",
@@ -28,6 +28,8 @@
     "locale/*.json",
     "shanhai.py",
     "requirements-search.txt",
+    "install_optional.py",
+    "docs/search-preview.md",
     "docs/Search-MCP.md",
     "src/*.js",
     "src/*.css",

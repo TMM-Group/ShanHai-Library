@@ -123,6 +123,8 @@ def stamp(path):
 
 
 def scan(root, categories, old, reviews):
+    from . import pdf_recycle
+    recycled = pdf_recycle.stored(root / ".shanhai")
     previous = {d["id"]: (p["id"], d) for p in old for d in p["docs"]}
     by_path = {d["path"]: d for _, d in previous.values()}
     files, messages = {}, []
@@ -179,7 +181,9 @@ def scan(root, categories, old, reviews):
         papers[ident] = p
         parents[(path.parent.as_posix().casefold(), path.stem.casefold())] = ident
     for ident, p in prior.items():
-        if ident not in papers:
+        if ident not in papers and ident in recycled:
+            papers[ident] = {**p, "docs": [p["docs"][0]]}
+        elif ident not in papers:
             papers[ident] = {**p, "docs": [{**p["docs"][0], "missing": True}]}
             messages.append("Missing / 正文待定位: " + p["docs"][0]["path"])
     for doc in supplements:
@@ -271,6 +275,9 @@ def load_edits(path):
 
 
 def physical(root, doc):
+    from . import pdf_recycle
+    if doc['id'] in pdf_recycle.stored(root/'.shanhai'):
+        raise ValueError('PDF in library trash / 正文已移入回收站。')
     # Windows temporary folders can be supplied through a short (8.3) alias.
     root = root.resolve()
     path=(root/doc["path"]).resolve()
@@ -317,7 +324,7 @@ def serve(c, browser=True, auto_index=True):
     _, identity = update(c)
     root=root_for(c)
     from src.search_service import Service, ROUTES, launch
-    finder=Service(root)
+    finder=Service(root,desktop=True)
     address=f"127.0.0.1:{c['port']}"
     origin="http://"+address
     class Handler(BaseHTTPRequestHandler):
@@ -371,6 +378,8 @@ def serve(c, browser=True, auto_index=True):
                         self.end_headers()
                         shutil.copyfileobj(source,self.wfile)
                     return
+                except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
+                    return
                 except (StopIteration,OSError,ValueError):
                     return self.reply(404)
             if self.path=="/":
@@ -422,8 +431,8 @@ def serve(c, browser=True, auto_index=True):
                     return self.reply(404)
                 desktop(self.path.rsplit("/",1)[1],physical(root,doc),c)
                 self.reply(204)
-            except (BrokenPipeError,ConnectionResetError):
-                return
+            except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
+                return  # The browser cancelled the previous query or closed the tab.
             except (grouping.Conflict, FileExistsError) as e:
                 self.reply(409, str(e).encode("utf8"))
             except (ValueError,OSError,TypeError,KeyError,RuntimeError) as e:

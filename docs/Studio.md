@@ -1,13 +1,13 @@
-# 山海 2.0.0 · 科研工作台
+# 山海 2.1.0 · 科研工作台
 
 以「比较几篇钛酸钡论文的计算条件」为例，可以先找证据，再建立课题，最后导出逐项带出处的对比表。全程可用本机索引，无需配置大模型。首次安装解析依赖可能需要联网。
 
 ## 一、从检索结果回到原文
 
 1. 用独立版 `open-library.cmd` 启动本机服务。在「搜索设置」检查 PDF 和页数覆盖情况。未完成索引时仍可查题录，正文和 SI 的结果可能不全。DSH 侧栏可直接使用同一目录中的索引。[建立或修复索引](Search-MCP.md#第一次使用)
-2. 在「本地全文」输入 `body:BaTiO3 AND si:MACE`。若结果过少，试试 `BaTiO3 AND (MACE OR NEP)`。展开「筛选」限定年份、期刊、附件、摘要来源或标签。常用缩写可加入「搜索设置 → 专业检索语法与术语词典」。最近检索保留最多 10 条，独立版存于当前浏览器，可点「清空记录」。
-3. 在详情的「命中」页查看正文或 SI 片段，点页码回到 PDF。「摘要」标明已有摘要的来源，「附件」列出文件，「笔记」记录判断，「关联」显示材料、作者、主题及本地可识别的引用等线索。引用识别依赖参考文献中的 DOI 及索引覆盖，可能漏项。
-4. 需要保持当前详情时点「固定」。列表可切换标准、紧凑、详细三种视图。可选浅色、深色或跟随系统。
+2. 在「本地全文」输入 `body:BaTiO3 AND si:MACE`。若结果过少，试试 `BaTiO3 AND (MACE OR NEP)`。展开「高级筛选」限定年份、期刊、附件、摘要来源或标签。常用缩写可加入「搜索设置 → 专业检索语法与术语词典」。最近检索保留最多 10 条，独立版存于当前浏览器，可点「清空记录」。
+3. 在详情的「文内搜索」页查看正文或 SI 片段，点页码回到 PDF。「摘要」标明已有摘要的来源，「文件」列出正文和补充材料，「笔记」记录判断，「相似文献」显示材料、作者、主题及本地可识别的引用等线索。引用识别依赖参考文献中的 DOI 及索引覆盖，可能漏项。
+4. 需要保持当前详情时点击详情右上角的图钉。列表可切换标准、紧凑、详细三种视图。可选浅色、深色或跟随系统。
 
 | 快捷键 | 操作 |
 | --- | --- |
@@ -25,7 +25,9 @@
 | 将几篇论文同时用于多个研究方向 | 跨页勾选后点「加入课题」，可创建「钛酸钡势函数」 | 记录关联，移出课题也保留 PDF 和笔记 |
 | 持续追踪同一检索式 | 点「智能文献夹」旁的 ＋ 保存当前搜索。更新文献库后再打开它 | 按保存的条件重新筛选本地库，不会定时联网下载新论文 |
 
-「版本管理」按 DOI、arXiv 编号、相同或近似题名列出疑似重复。核对作者、出版信息、正文和 SI 后，选择正式版作为主版本，点「合并展示」。列表只显示一条，仍保留所有文件和各版本的笔记，可再拆分。仅题名相似不足以确认同一篇论文。
+「文献工具 → 文献查重与合并」按 DOI、arXiv 编号或接近的题名列出候选。相似题名可能来自不同论文，请先核对作者、出版信息与正文。选定主版本后，默认「合并 · 保留全部 PDF」。标题和关闭按钮在窗口顶部，滚动到底部后也可随时关闭。
+
+独立版还可选「合并 · 删除另一份 PDF」。确认后另一份正文移入文献库回收站，主版本、全部补充材料和笔记保留。回收的文件仍占磁盘空间，可在「文件」或合并窗口恢复。[回收与备份说明](search-preview.md)
 
 原文件被替换后，山海会尝试通过 DOI、arXiv 编号或原路径识别唯一的替代记录，延续已有阅读记录。标识冲突或候选不唯一时不自动匹配。替换文件前请备份，完成后核对笔记。
 
@@ -66,7 +68,7 @@ DSH 侧栏提供离线对比。其[智能体授权](DSH.md#ai-助手)与[只读 
 
 ## English
 
-Start the local service and build the index using [Search and MCP](Search-MCP.md#english). Search for `body:BaTiO3 AND si:MACE`, then open **Hits** to inspect each source page. Projects collect papers without moving files. Smart folders rerun saved filters. Categories change real folders. Grouping versions keeps the files and notes for each edition.
+Start the local service and build the index using [Search and MCP](Search-MCP.md#english). Search for `body:BaTiO3 AND si:MACE`, then open **Find in PDF** to inspect each source page. Projects collect papers without moving files. Smart folders rerun saved filters. Categories change real folders. Merging keeps all files and notes by default. Only the standalone app offers a confirmed move of a secondary PDF to library trash.
 
 Select up to 12 papers across pages and choose **Compare**. Check the quotes and page numbers for each parameter. Extraction covers up to 120 indexed text pages per PDF. Blank cells are inconclusive. Add manual rows if needed and **download Excel or Markdown before closing**. The standalone AI review sends only explicitly selected field names, values, quotes and numbers after confirmation. It can select existing candidates only.
 

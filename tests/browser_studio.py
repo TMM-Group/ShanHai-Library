@@ -60,7 +60,7 @@ def check_studio(browser,url,root,base,run):
         p.locator("#sort").select_option("title")
         papers.first.locator(".paper-title").click()
         first=select_first()
-        p.locator("#detail").get_by_role("button",name="固定",exact=True).click()
+        p.locator("#detail").get_by_role("button",name="固定当前文献",exact=True).click()
         p.locator("#next").click()
         expect(p.locator("#page")).to_have_text("2 / 5")
         expect(detail).to_have_text(first)

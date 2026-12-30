@@ -9,6 +9,14 @@ import unicodedata
 from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 
 from .search_paths import ROOT, CATALOG, DATA
+if __package__:
+    from . import pdf_recycle
+else:
+    import pdf_recycle
+from pathlib import Path
+import io
+import shutil
+import subprocess
 
 DB = DATA / "fulltext.sqlite3"
 STRIDE = 1_000_000  # rowid = document number, 1-based page, reference bit
@@ -80,6 +88,70 @@ def optical_text(page):
     return '\n'.join(row[1] for row in result or [])
 
 
+BAD_GLYPH = re.compile(r'[\x00\ufffd\ue000-\uf8ff]|\(cid:\d+\)')
+
+
+def needs_ocr(page, text):
+    """Skip sparse digital pages unless a large image or tiled scan is present."""
+    if BAD_GLYPH.search(text):
+        bad = len(BAD_GLYPH.findall(text))
+        if bad >= 8 and bad * 15 >= len(text):
+            return True
+    if len(text.strip()) >= 130:
+        return False
+    import pypdfium2.raw as raw
+    width, height = page.get_size()
+    if min(width, height) <= 0:
+        return False
+    covered = 0
+    try:
+        for image in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE]):
+            x0, y0, x1, y1 = image.get_bounds()
+            ratio = (max(0, min(x1,width)-max(x0,0)) * max(0, min(y1,height)-max(y0,0))) / (width*height)
+            if ratio > .42:
+                return True
+            if ratio > .04:
+                covered += ratio
+    except Exception:
+        return not text.strip()
+    return covered >= .80
+
+
+def tesseract_config():
+    location = os.environ.get("SHANHAI_TESSDATA") or os.environ.get("TESSDATA_PREFIX")
+    if not location:
+        return None
+    langs = [s for s in ("eng","chi_sim") if (Path(location)/(s+".traineddata")).is_file()]
+    exe = shutil.which("tesseract")
+    if langs and exe and Path(exe).is_absolute():
+        return [exe, "stdin", "stdout", "--tessdata-dir", location, "-l", "+".join(langs)]
+    return None
+
+
+def selective_ocr(page):
+    mode = os.environ.get("SHANHAI_OCR","auto").lower()
+    if mode in ("auto","rapidocr"):
+        try:
+            result = optical_text(page)
+            if result.strip():
+                return result
+        except Exception:
+            pass  # Missing or incompatible optional runtime. Keep native text.
+    if mode in ("auto","tesseract"):
+        try:
+            cmd = tesseract_config()
+            if cmd:
+                buf = io.BytesIO()
+                with contextlib.closing(page.render(scale=min(2.5, 2200 / max(page.get_size())))) as bmp:
+                    bmp.to_pil().save(buf, format="PNG")
+                result = subprocess.run(cmd, input=buf.getvalue(), capture_output=True, timeout=90,
+                                        creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),check=True)
+                return result.stdout.decode("utf8")
+        except Exception:
+            pass
+    return ""
+
+
 def extract(task):
     import pypdfium2 as pdfium
     docid, relative, stamp, ocr, root = task
@@ -97,16 +169,14 @@ def extract(task):
                 with contextlib.closing(pdf[i-1]) as page:
                     with contextlib.closing(page.get_textpage()) as layer:
                         raw = layer.get_text_bounded().replace('\r\n','\n')
-                    if len(raw.strip()) < 100:
+                    if needs_ocr(page,raw):
                         scans.append(i)
                         if ocr:
-                            try:
-                                extra = optical_text(page)
-                                if extra.strip():
+                            extra = selective_ocr(page).strip()
+                            if extra:
+                                if extra not in raw:
                                     raw += '\n' + extra
-                                    recognized.append(i)
-                            except (RuntimeError, ValueError, OSError):
-                                pass
+                                recognized.append(i)
                 parts, refs = split_sections(raw, refs)
                 rows.extend((i * 2 + k, text) for k, text in enumerate(parts) if text)
         if file_stamp(path) != stamp:
@@ -170,10 +240,14 @@ def build(ocr=False, report=print, workers=None, force=False):
     wanted = {d['id']:(p['id'], int(d.get('role')=='si'), d['path'])
               for p in catalog for d in p['docs'] if not d.get('missing')}
     del catalog
+    removed = pdf_recycle.stored(DATA)
+    auto = os.environ.get('SHANHAI_OCR', 'auto').lower() != 'off'
     with database(write=True) as con:
         known = {r[0]:r[1:] for r in con.execute('SELECT doc,n,stamp,paper,si,error,scans,recognized FROM docs')}
         todo, missing = [], set()
         for doc, (paper, si, rel) in wanted.items():
+            if doc in removed:
+                continue
             try:
                 stamp = file_stamp(ROOT / rel)
             except OSError:
@@ -181,14 +255,14 @@ def build(ocr=False, report=print, workers=None, force=False):
                 continue
             if doc in known and not force:
                 n, prev, parent, role, error, scans, recognized = known[doc]
-                if stamp == prev and not error and not (ocr and scans != recognized):
+                if stamp == prev and not error and not (auto and ocr and scans != recognized):
                     if (parent,role) != (paper,si):
                         con.execute("UPDATE docs SET paper=?,si=? WHERE n=?", (paper,si,n))
                     continue
-            todo.append((doc, rel, stamp, ocr, ROOT))
+            todo.append((doc, rel, stamp, auto, ROOT))
         if ocr:
             todo.sort(key=lambda t: -len(json.loads(known[t[0]][5])) if t[0] in known else 0)
-        for doc in (known.keys() - wanted.keys()) | (known.keys() & missing):
+        for doc in ((known.keys() - wanted.keys()) | (known.keys() & missing)) - removed:
             remove_pages(con, known[doc][0])
             con.execute("DELETE FROM docs WHERE doc=?", (doc,))
         con.commit()
@@ -224,7 +298,7 @@ def run(ocr=False, force=False, workers=None):
     from importlib.util import find_spec
     if not find_spec('pypdfium2'):
         raise ValueError("Install the PDF reader with python -m pip install -r requirements-search.txt")
-    if ocr and not find_spec('rapidocr_onnxruntime'):
+    if ocr and not find_spec('rapidocr_onnxruntime') and not tesseract_config():
         raise ValueError("Install rapidocr-onnxruntime for OCR.")
     with (DATA/'fulltext.lock').open('a+b') as lock:
         if not lock.tell():

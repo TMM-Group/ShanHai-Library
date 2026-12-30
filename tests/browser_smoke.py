@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(p.locator('.paper')).to_have_count(2)
             assert not err,err
             if os.name!='nt':
-                p.get_by_role('button',name='用本地阅读器打开 · 正文',exact=True).click()
+                p.get_by_role('button',name='打开 PDF',exact=True).click()
                 for i in range(30):
                     if log.exists():break
                     time.sleep(.05)
@@ -101,6 +101,8 @@ with tempfile.TemporaryDirectory() as tmp:
             assert not err,err
             p.close()
             check_studio(br,url,root,base,run)
+            from browser_versions import check_versions
+            check_versions(br,url,root,base,run)
             br.close()
         print('Chromium: notes reload, tag edit/filter, bilingual UI, static HTML, six browser downloads and byte-identical PDF ZIP passed.')
     finally:server.terminate();server.wait(timeout=5)

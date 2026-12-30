@@ -11,11 +11,13 @@ from itertools import product
 from math import prod
 
 if __package__:
-    from . import query_language as language
+    from . import page_index, pdf_recycle, query_language as language
     from .search_paths import CATALOG
     from .fulltext_index import database, DB, STRIDE, clean
     from .topic_vectors import related, VECTORS
 else:
+    import page_index
+    import pdf_recycle
     import query_language as language
     from library_paths import CATALOG
     from fulltext_index import database, DB, STRIDE, clean
@@ -38,7 +40,6 @@ GLOSSARY = """
 热输运|thermal transport|heat transport
 电子结构|electronic structure
 多铁|multiferroic|multiferroics
-声子色散|phonon dispersion
 位移电流|shift current
 畴壁|domain wall|domain walls
 太赫兹|terahertz|THz
@@ -48,10 +49,8 @@ GLOSSARY = """
 介电|dielectric|dielectrics
 钙钛矿|perovskite|perovskites
 卤化物钙钛矿|halide perovskite|halide perovskites
-机器学习势|机器学习力场|machine learning potential|machine learning potentials|machine learning force field|MLIP|MLIPs|MLFF
 声子|phonon|phonons
 晶格热导率|lattice thermal conductivity|lattice thermal conductivities
-热导率|thermal conductivity|thermal conductivities
 玻恩有效电荷|Born有效电荷|Born effective charge|Born effective charges|BEC
 分子动力学|molecular dynamics
 非谐性|anharmonicity|anharmonic
@@ -83,14 +82,46 @@ GLOSSARY = """
 晶格动力学|lattice dynamics
 分子动力学模拟|molecular dynamics simulations|molecular dynamics simulation
 神经网络势|神经网络势函数|neural network potential|neural network potentials|NNP
-机器学习原子间势|machine learning interatomic potentials|machine learned interatomic potentials|MLIPs
+钌酸锶|SrRuO3|strontium ruthenate
+钛酸锶钡|barium strontium titanate
+声子谱|声子色散|phonon spectrum|phonon dispersion|phonon dispersions
+虚频|imaginary frequency|imaginary frequencies|unstable phonon
+软模|soft mode|soft modes|soft phonon
+冻结声子|frozen phonon|frozen phonons
+力常数|force constants|force constant
+氧八面体转动|八面体旋转|octahedral rotations|octahedral rotation
+自旋轨道耦合|spin orbit coupling|spin orbital coupling|SOC
+反铁磁|antiferromagnetic|antiferromagnetism|AFM
+铁磁|ferromagnetic|ferromagnetism|FM
+非共线磁性|noncollinear magnetism|non collinear magnetism
+第一性原理分子动力学|从头算分子动力学|ab initio molecular dynamics|AIMD
+平面波截断能|截断能|energy cutoff|cutoff energy|cut off energy|plane wave cutoff|ENCUT
+k点网格|k 点网格|k-point mesh|k point grid|k mesh|Monkhorst Pack
+交换关联泛函|exchange correlation functional|exchange correlation functionals
+动力学稳定性|dynamical stability|dynamically stable
+机器学习势函数|机器学习原子间势|machine learning interatomic potential|machine learning interatomic potentials|machine learned interatomic potentials|machine learning potential|machine learning potentials|machine learned potential|machine learned potentials|machine learning force field|machine learning force fields|MLIP|MLIPs|MLFF|机器学习力场|机器学习势
+深度势能|深度势|Deep Potential|DeepMD|DeePMD|DeepMD-kit
+神经演化势|neuroevolution potential|NEP
+图神经网络|graph neural network|graph neural networks|GNN
+主动学习|active learning
+训练集|training set|training dataset|training data
+声子玻尔兹曼输运方程|phonon Boltzmann transport equation|phonon BTE
+热导率|热导|thermal conductivity|thermal conductivities
+相变温度|phase transition temperature
+极化翻转能垒|polarization switching barrier|polarisation switching barrier
+弹性常数|elastic constants|elastic constant
+应力张量|stress tensor
+晶格参数|lattice parameter|lattice parameters|lattice constant|lattice constants
+高通量筛选|high throughput screening
+缺陷形成能|defect formation energy|defect formation energies
+氧空位|oxygen vacancy|oxygen vacancies
 """
 normalized = language.normalize
 ALIASES = {normalized(term).casefold():line.split('|') for line in GLOSSARY.strip().splitlines()
            for term in line.split('|')}
 CHINESE = sorted([k for k in ALIASES if re.fullmatch('[一-鿿]+',k)],key=len,reverse=True)
 ATOM = re.compile(r'[A-Z][a-z]?\d*')
-TEXT_FIELDS = {"", "si", "body", "fulltext"}
+TEXT_FIELDS = {"", "si", "body", "fulltext", "table", "formula"}
 
 
 @lru_cache(maxsize=8)
@@ -128,6 +159,8 @@ def variants(s):
     parts=ATOM.findall(s)
     if 1<=len(parts)<=10 and ''.join(parts)==s and any(c.isdigit() for c in s):
         yield ' '.join(parts)
+        yield re.sub(r"(?<=[a-z])(?=[A-Z])"," ",s)
+        yield re.sub(r"(?<=[0-9])(?=[A-Z])"," ",s)
         yield re.sub(r'(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])',' ',s)
         yield re.sub(r'(?<=[A-Za-z])(?=\d)',' ',' '.join(parts))
         yield re.sub(r'(?<=[A-Za-z])(?=\d)',' ',s)
@@ -183,36 +216,51 @@ def expressions(groups):
     return ['('+' OR '.join(opts)+')' for group in groups[:12] if (opts:=options(group))]
 
 
+def recycled():
+    return pdf_recycle.stored(DB.parent)
+
+
 def generation():
     items = []
-    for f in (DB,DB.with_name(DB.name+'-wal'),VECTORS):
+    extra = DB.with_name(page_index.NAME)
+    for f in (DB,DB.with_name(DB.name+'-wal'),VECTORS,extra,extra.with_name(extra.name+'-wal')):
         try:
             st = f.stat()
             items.append((st.st_mtime_ns,st.st_size))
         except FileNotFoundError:
             items.append((0,0))
-    return tuple(items)
+    return (*items, recycled())
 
 
 def status():
     if not DB.exists():
         return dict(indexed=0,pages=0,errors=0,ocr=0,scans=0,topics=False)
     with database() as db:
-        rows = list(db.execute("SELECT error,pages,recognized,scans FROM docs"))
-        errors=sum(bool(e) for e,_,_,_ in rows)
-        row=(len(rows)-errors,sum(r[1] for r in rows),errors,
-             sum(len(json.loads(r[2])) for r in rows),sum(len(json.loads(r[3])) for r in rows))
-        return dict(zip(('indexed','pages','errors','ocr','scans'),row),topics=VECTORS.exists())
+        result=dict(indexed=0,pages=0,errors=0,ocr=0,scans=0,pending=0,pendingSI=0,topics=VECTORS.exists())
+        excluded = recycled()
+        for doc,err,n,recognized,scans,si in db.execute("SELECT doc,error,pages,recognized,scans,si FROM docs"):
+            if doc in excluded:
+                continue
+            if err:
+                result["errors"]+=1
+                continue
+            done,found=set(json.loads(recognized)),set(json.loads(scans))
+            result["indexed"]+=1
+            result["pages"]+=n
+            result["ocr"]+=len(done)
+            result["scans"]+=len(found)
+            result["pendingSI" if si else "pending"]+=len(found-done)
+        return result
 
 
 @lru_cache(maxsize=2)
-def mapping(version):
+def mapping(version, excluded=frozenset()):
     with database() as db:
         return {n:(pid,doc,si,set(json.loads(scans))) for n,pid,doc,si,scans in db.execute(
-            "SELECT n,paper,doc,si,recognized FROM docs WHERE error=''")}
+            "SELECT n,paper,doc,si,recognized FROM docs WHERE error=''") if doc not in excluded}
 
 
-def postings(db,leaves,positive,docs,si,refs,sets):
+def postings(db,leaves,positive,docs,si,refs,sets,extra=None):
     """Evaluate each leaf over paper IDs. A posting retains its original file and page."""
     by_paper={}
     exprs={}
@@ -223,7 +271,21 @@ def postings(db,leaves,positive,docs,si,refs,sets):
         if not expr:
             continue
         exprs[i]=expr[0]
-        for row,rank in db.execute("SELECT rowid,rank FROM pages WHERE pages MATCH ?",(expr[0],)):
+        def rows():
+            if field not in ("table","formula"):
+                for rid,rank in db.execute("SELECT rowid,rank FROM pages WHERE pages MATCH ?",(expr[0],)):
+                    yield rid,rank,None
+            if extra is not None:
+                column = {"table":"tbl","formula":"math"}.get(field,"body")
+                query = column+" : "+expr[0]
+                sql = """SELECT d.n,e.page,e.ref,e.engine,e.id,enhanced_text.rank
+                         FROM enhanced_db.enhanced_text
+                         JOIN enhanced_db.enhanced e ON e.id=enhanced_text.rowid
+                         JOIN main.docs d ON d.doc=e.doc AND d.stamp=e.stamp
+                         WHERE enhanced_text MATCH ? AND e.page BETWEEN 1 AND d.pages ORDER BY e.id"""
+                for n,page,ref,engine,key,rank in db.execute(sql,(query,)):
+                    yield n*STRIDE+page*2+ref,rank,(engine,key,query)
+        for row,rank,source in rows():
             if row&1 and not refs:
                 continue
             info=docs.get(row//STRIDE)
@@ -240,6 +302,10 @@ def postings(db,leaves,positive,docs,si,refs,sets):
                 continue
             pages=by_paper.setdefault(pid,{})
             mask,score=pages.get(row,(0,0.))
+            if mask & (1<<i):
+                continue
+            if source:
+                extra.setdefault(row,{})[i]=source
             weight=(.79 if supplement else 1)*(.43 if row&1 else 1)
             pages[row]=(mask|(1<<i),score-rank*weight)
     return by_paper,exprs
@@ -257,9 +323,11 @@ def nearby(db,groups):
     return {row for row, in db.execute("SELECT rowid FROM pages WHERE pages MATCH ?",(expr,))}
 
 
-def ranked_hits(db,leaves,positive,docs,by_paper,exprs,matched):
+def ranked_hits(db,leaves,positive,docs,by_paper,exprs,matched,extra=None):
     active=[i for i in exprs if i in positive]
-    near=nearby(db,[leaves[i][1] for i in active]) if matched else set()
+    fields={leaves[i][0] for i in active}
+    can_use_near=not fields.intersection({"table","formula"}) and not {"body","si"}.issubset(fields)
+    near=nearby(db,[leaves[i][1] for i in active]) if matched and can_use_near else set()
     expressions_for_mask={}
     result={}
     for pid in matched:
@@ -296,7 +364,12 @@ def ranked_hits(db,leaves,positive,docs,by_paper,exprs,matched):
             bits=pages[row][0]
             if bits not in expressions_for_mask:
                 expressions_for_mask[bits]=' AND '.join(exprs[i] for i in active if (1<<i)&bits)
-            item=(row,expressions_for_mask[bits])
+            if extra and row in extra:
+                sources=extra[row]
+                native=[exprs[i] for i in active if (1<<i)&bits and i not in sources]
+                item=(row,(" AND ".join(native),list(sources.values())))
+            else:
+                item=(row,expressions_for_mask[bits])
             if bits & ~covered:
                 primary.append(item)
             elif row//STRIDE not in seen:
@@ -320,12 +393,81 @@ def search_pages(db,groups,docs,si,refs):
     return ranked_hits(db,leaves,positive,docs,by_paper,exprs,set.intersection(*sets))
 
 
+# Some scientific PDFs contain STX/ETX as glyph codes. Only the FTS-generated
+# delimiters may become UI highlight markers, even when rendering a short snippet.
+HIT_START = "\ufdd0shanhai+\ufdd1"
+HIT_END = "\ufdd0shanhai-\ufdd1"
+
+
+def marked(text):
+    text=text.replace("\x02"," ").replace("\x03"," ")
+    return text.replace(HIT_START,"\x02").replace(HIT_END,"\x03")
+
+
+def passages(text):
+    """Return nearby context for different phrases, even if far apart on the same page."""
+    text=re.sub(r'(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])','',text)
+    windows=[]
+    terms=set()
+    for match in re.finditer(r"\x02([^\x03]+)\x03",text):
+        term=match[1].casefold()
+        if term in terms:
+            continue
+        terms.add(term)
+        a,b=max(0,match.start()-70),min(len(text),match.end()+78)
+        # Do not cut off another highlighted phrase at the edge.
+        if text.rfind("\x02",0,a)>text.rfind("\x03",0,a):
+            a=text.rfind("\x02",0,a)
+        if text.rfind("\x02",0,b)>text.rfind("\x03",0,b):
+            b=max(b,text.find("\x03",b)+1)
+        if windows and a<=windows[-1][1]+8:
+            windows[-1][1]=b
+        else:
+            windows.append([a,b])
+        if len(terms)>=12:
+            break
+    if not windows:
+        return text[:800]
+    return (("…" if windows[0][0] else "")+" … ".join(text[a:b].strip() for a,b in windows)
+            +("…" if windows[-1][1]<len(text) else ""))[:1800]
+
+
 def snippet(db,row,expr):
-    rec = db.execute("""SELECT snippet(pages,0,char(2),char(3),'…',32) FROM pages
-                         WHERE rowid=? AND pages MATCH ?""",(row,expr)).fetchone()
+    if ") AND (" in expr:
+        rec=db.execute("""SELECT highlight(pages,0,?,?) FROM pages
+                          WHERE rowid=? AND pages MATCH ?""",(HIT_START,HIT_END,row,expr)).fetchone()
+        return passages(marked(rec[0])) if rec else ""
+    rec = db.execute("""SELECT snippet(pages,0,?,?,'…',32) FROM pages
+                         WHERE rowid=? AND pages MATCH ?""",(HIT_START,HIT_END,row,expr)).fetchone()
     if not rec:
         return ''
-    return re.sub(r'(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])','',rec[0])[:800]
+    return re.sub(r'(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])','',marked(rec[0]))[:800]
+
+
+def evidence_text(db,row,expr):
+    if isinstance(expr,str):
+        return snippet(db,row,expr),[]
+    native,sources=expr
+    items=[snippet(db,row,native)] if native else []
+    engines=[]
+    seen={}
+    for engine,key,query in sources:
+        # A table and a formula on the same page may be far apart. Show both.
+        column={"body":0,"tbl":1,"math":2}[query.split(" ",1)[0]]
+        seen.setdefault((engine,key,column),[]).append(query)
+    for (engine,key,column),queries in seen.items():
+        match=db.execute("""SELECT highlight(enhanced_text,?,?,?)
+            FROM enhanced_db.enhanced_text
+            JOIN enhanced_db.enhanced e ON e.id=enhanced_text.rowid
+            JOIN main.docs d ON e.doc=d.doc AND e.stamp=d.stamp
+            WHERE enhanced_text.rowid=? AND d.n=? AND e.page=? AND e.ref=? AND enhanced_text MATCH ?""",
+            (column,HIT_START,HIT_END,key,row//STRIDE,row%STRIDE//2,row&1," AND ".join(queries))).fetchone()
+        if not match:
+            raise ValueError("增强页已变化，请重新搜索以查看原文。")
+        if match and match[0]:
+            items.append(passages(marked(match[0])))
+            engines.append(page_index.engines.LABELS.get(engine,"OCR"))
+    return " … ".join(s for s in items if s),list(dict.fromkeys(engines))
 
 
 class Search:
@@ -335,6 +477,14 @@ class Search:
         self.slots = threading.BoundedSemaphore(3)
 
         self.catalog_lock = threading.Lock()
+
+    def warm(self):
+        # Warm the in-memory catalogue without running PDF extraction or AI calls.
+        try:
+            with self.catalog_lock:
+                language.records(CATALOG,language.version(CATALOG))
+        except (OSError,ValueError,KeyError,sqlite3.Error):
+            pass  # Retry on demand so the reader can report any error.
 
     def find(self,req,groups=None):
         q=req.get('q')
@@ -346,11 +496,13 @@ class Search:
         groups=[g for _,g in plan.leaves]
         si,refs,topics=(bool(req.get(k)) for k in ('si','refs','topics'))
         metadata_only=bool(req.get("metadataOnly")) or not DB.is_file()
+        same_page=req.get("samePage") is True and not metadata_only
+        use_extra=req.get("enhanced",True) is not False and not metadata_only
         authoritative=metadata_only or plan.advanced
         revision=language.version(CATALOG)
         version=generation() if not metadata_only else ()
         key=(version,revision,tuple((f,tuple(g)) for f,g in plan.leaves),
-             si,refs,topics,q,metadata_only,plan.advanced)
+             si,refs,topics,q,metadata_only,plan.advanced,same_page,use_extra)
         with self.lock:
             if key in self.cache:
                 self.cache.move_to_end(key)
@@ -364,22 +516,56 @@ class Search:
                   else set() for field,g in plan.leaves]
             metadata=plan.evaluate(universe,sets)
             docs,hits,links={},{},{}
+            extra=None
+            extra_warning=False
+            combined=set()
             needs_text=any(f in TEXT_FIELDS for f,_ in plan.leaves)
             if not metadata_only and needs_text:
                 with database() as db:
-                    docs=mapping(version)
+                    docs=mapping(version[:2],version[-1])
                     if not universe:
                         universe={row[0] for row in docs.values()}
                     deadline=time.monotonic()+8
                     db.set_progress_handler(lambda:time.monotonic()>deadline,5000)
-                    if not plan.advanced:
-                        # Preserve the existing independent metadata and PDF matching.
-                        sets=[set() for _ in plan.leaves]
-                    postings_by_paper,exprs=postings(db,plan.leaves,plan.positive,docs,si,refs,sets)
+                    if use_extra:
+                        try:
+                            if page_index.attach(db,DB.parent):
+                                extra={}
+                        except (sqlite3.Error,OSError,ValueError):
+                            # Failure of an optional index must not hide native hits.
+                            extra_warning=True
+                    # Separate sets prevent a single-leaf plan from mutating metadata hits.
+                    sets=[set(s) for s in sets]
+                    postings_by_paper,exprs=postings(db,plan.leaves,plan.positive,docs,si,refs,sets,extra)
                     matched=plan.evaluate(universe,sets)
+                    if same_page:
+                        # Test the original boolean tree per physical page. Negative predicates
+                        # remain paper-wide. Explicit metadata predicates keep their scope.
+                        active=plan.positive.intersection(exprs)
+                        if active:
+                            qualifies=lru_cache(maxsize=4096)(plan.accepts)
+                            scopes=[(1<<i,vals) for i,vals in enumerate(sets) if i not in active]
+                            matched={pid for pid in matched if pid in postings_by_paper}
+                            for pid in tuple(matched):
+                                pages=postings_by_paper[pid]
+                                fixed=sum(bit for bit,values in scopes if pid in values)
+                                valid={row:pair for row,pair in pages.items() if qualifies(fixed|pair[0])}
+                                if valid:
+                                    postings_by_paper[pid]=valid
+                                else:
+                                    matched.remove(pid)
+                            authoritative=True
                     if catalog:
                         matched &= universe
-                    hits=ranked_hits(db,plan.leaves,plan.positive,docs,postings_by_paper,exprs,matched)
+                    hits=ranked_hits(db,plan.leaves,plan.positive,docs,postings_by_paper,exprs,matched,extra)
+                    if not plan.advanced and not same_page and len(groups)>1:
+                        all_bits=(1<<len(groups))-1
+                        for pid in hits.keys()-metadata:
+                            mask=0
+                            for bits,_ in postings_by_paper[pid].values():
+                                mask|=bits
+                            if mask!=all_bits:
+                                combined.add(pid)
                     if topics and not authoritative:
                         try:
                             links=related(q+' '+' '.join(t for group in groups for t in group))
@@ -388,16 +574,30 @@ class Search:
             else:
                 matched=metadata
                 if not metadata_only:
-                    docs=mapping(version)
+                    docs=mapping(version[:2],version[-1])
             if authoritative:
                 metadata=matched-hits.keys()
-        matches={pid:round(h[0],7) for pid,h in hits.items()}
+        matches={pid:round(h[0]*(.7 if pid in combined else 1),7) for pid,h in hits.items()}
+        boosts={}
+        if not plan.advanced and groups and not same_page:
+            needle=language.fold(q).strip('"')
+            title_terms=tuple(dict.fromkeys(language.fold(v) for v in groups[0]))
+            for pid in metadata|hits.keys():
+                record=catalog.get(pid,{})
+                titles=record.get("title","").splitlines()
+                if needle and (needle==record.get("doi") or needle in titles):
+                    boosts[pid]=50
+                elif needle and any(needle in title for title in titles):
+                    boosts[pid]=16
+                elif any(v in t for v in title_terms for t in titles):
+                    boosts[pid]=6
         if authoritative:
             matches.update((pid,0.) for pid in metadata)
         result=dict(key=secrets.token_hex(12),matches=matches,
                     authoritative=authoritative,metadata=sorted(metadata),
                     hitCounts={pid:len(h[4]) for pid,h in hits.items()},
-                    groups=groups,topics=links,indexed=len(docs),
+                    groups=groups,topics=links,indexed=len(docs),combined=sorted(combined),boosts=boosts,
+                    enhanced=extra is not None, enhancedWarning=extra_warning, samePage=same_page,
                     ms=round(1000*(time.monotonic()-started)))
         with self.lock:
             self.cache[key]=(result,hits,docs)
@@ -419,19 +619,25 @@ class Search:
         if entry is None:
             raise ValueError('请重新搜索以刷新原文片段。')
         hits,docs=entry
+        excluded=recycled()
         out={}
         if not any(pid in hits for pid in ids):
             return out
         with database() as db:
+            if any(not isinstance(expr,str) for pid in ids if pid in hits for _,expr in hits[pid][4][offset:offset+limit]):
+                if not page_index.attach(db,DB.parent):
+                    raise ValueError("增强索引已更新，请重新搜索。")
             for pid in ids:
                 if pid not in hits:
                     continue
                 out[pid]=[]
                 for row,expr in hits[pid][4][offset:offset+limit]:
                     _,doc,si,ocr=docs[row//STRIDE]
+                    if doc in excluded:
+                        continue
                     page=row%STRIDE//2
-                    excerpt=snippet(db,row,expr)
+                    excerpt,engines=evidence_text(db,row,expr)
                     if excerpt:
-                        out[pid].append(dict(doc=doc,page=page,si=bool(si),ocr=page in ocr,
+                        out[pid].append(dict(doc=doc,page=page,si=bool(si),ocr=bool(engines) or page in ocr,engines=engines,
                                              refs=bool(row&1),text=excerpt))
         return out

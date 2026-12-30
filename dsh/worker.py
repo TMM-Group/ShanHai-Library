@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -447,7 +448,14 @@ def dispatch(request):
                 present = any(r[0]["key"] == params.get("key") for r in service.search.cache.values())
             if not present and isinstance(params.get("criteria"), dict):
                 params = {**params, "key": service.search.find(params["criteria"])["key"]}
-        return service.handle(operation, params)
+        result = service.handle(operation, params)
+        if operation == "state" and "versions" in result:
+            from src.page_index import coverage
+            try:
+                result["recognizedPages"] = coverage(state)[1]
+            except (ValueError, OSError, sqlite3.Error):
+                result["recognizedPages"] = None
+        return result
     if op in ("search", "inbox"):
         from src.workspace import catalog
         rows = custom_rows(custom) if custom else catalog(state).values() if op == "search" else ()
@@ -496,7 +504,8 @@ def dispatch(request):
             doc = next(
                 (d for row in rows for d in row["docs"] if d["id"] == request["data"]["id"]), None
             )
-            require(doc, "未找到这份 PDF，请刷新。")
+            from src.pdf_recycle import stored
+            require(doc and doc["id"] not in stored(state), "未找到这份 PDF，请刷新。")
             if op == "open":
                 if custom and c.get("reader"):
                     require(not Path(c["reader"]).resolve().is_relative_to(root), "请选择库外的 PDF 阅读器。")

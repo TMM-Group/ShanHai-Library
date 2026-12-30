@@ -1,6 +1,6 @@
 // This module is embedded in the existing UI closure, including the sandboxed DSH panel.
 const metadata=new Map(),ranking=new Map(), panel=Boolean(window.shanhaiHost);
-const flags={si:true,refs:false,expand:true,topics:false};
+const flags={si:true,refs:false,expand:true,topics:false,samePage:false,enhanced:true};
 let matchesNow=null, proof=new Map(), requestNumber=0, timer=0, controller, settings, preview;
 let previousSort='new', activeQuery=false, checkTimer;
 const primaryLabel=id=>id==='kimi'?'Kimi':'DeepSeek';
@@ -19,20 +19,27 @@ function queryMatch(p,words){
   if(!Object.hasOwn(matchesNow.matches,p.id))return false;
   ranking.set(p.id,matchesNow.matches[p.id]);return true;
  }
+ if(matchesNow){
+  const hit=matchesNow.matches[p.id],similar=matchesNow.topics[p.id]||0,meta=matchesNow.metaIds.has(p.id);
+  if(hit===undefined&&!similar&&!meta)return false;
+  ranking.set(p.id,(matchesNow.boosts?.[p.id]||0)+(meta?22:0)+(hit===undefined?0:12+Math.min(35,hit))+similar*12);
+  return true;
+ }
  if(!metadata.has(p.id))metadata.set(p.id,folded([title(p),p.title_zh,p.abstract_zh,p.abstract_en,p.category,p.year,p.journal,p.journal_abbr,p.doi,p.arxiv_id,...(p.authors||[]),...themes(p),...software(p),...p.docs.map(d=>d.path)].join('\n')));
  const text=metadata.get(p.id);
  const direct=words.every(w=>text.includes(w));
- const hit=matchesNow?.matches[p.id],related=matchesNow?.topics[p.id]||0;
- const meta=direct||matchesNow?.metaIds.has(p.id)||matchesNow?.terms.someGroups?.(text);
- if(!meta&&hit===undefined&&!related)return false;
+ if(!direct)return false;
  const exact=folded(title(p)+' '+p.title_zh).includes(words.join(' '));
- ranking.set(p.id,(exact?65:0)+(meta?22:0)+(direct?5:0)+(hit===undefined?0:12+Math.min(35,hit))+related*12);
+ ranking.set(p.id,exact?65:5);
  return true;
 }
+const smallScreen=matchMedia('(max-width:600px)');
 function setHint(){
  const mode=$('area').value;
+ const compact=smallScreen.matches;
  $('ask').hidden=mode!=='ai';
- $('query').placeholder=mode==='quick'?T('题名、期刊、摘要、DOI','Title, journal, abstract, DOI'):
+ $('query').placeholder=compact?(mode==='quick'?T('搜索题录','Metadata'):mode==='ai'?T('输入问题','Ask a question'):T('搜索全文','Search text')):
+ mode==='quick'?T('题名、期刊、摘要、DOI','Title, journal, abstract, DOI'):
  mode==='ai'?T('回车发送问题给 ','Send query on Enter to ')+primaryLabel(settings?.provider):
  T('搜索题录、摘要或 PDF 全文','Search records, abstracts and PDF text');
 }
@@ -66,7 +73,7 @@ function paint(box,items){
  for(const hit of items){
   if(!allFiles(byId.get(box.dataset.pid)).some(d=>d.id===hit.doc&&!d.missing))continue;
   const label=(hit.si?'SI':T('正文','PDF'))+(hit.refs?T(' · 参考文献',' · References'):'')+
-      T(' · 第 '+hit.page+' 页',' · p. '+hit.page)+(hit.ocr?' · OCR':'')+' ↗';
+      T(' · 第 '+hit.page+' 页',' · p. '+hit.page)+(hit.engines?.length?' · '+hit.engines.join(' + '):hit.ocr?' · OCR':'')+' ↗';
   const line=node('div'),link=node(panel?'button':'a','',label);
   if(panel){
    link.title=T('用本地阅读器打开文件','Open document in reader');
@@ -94,8 +101,7 @@ async function fillEvidence(){
 }
 function showHits(data,req,ai){
  rememberQuery(req.q);
- const groups=data.groups.map(group=>group.map(folded));
- matchesNow={...data,metaIds:new Set(data.metadata||[]),ai,criteria:req,terms:{someGroups:text=>groups.length&&groups.every(g=>g.some(v=>text.includes(v)))}};
+ matchesNow={...data,metaIds:new Set(data.metadata||[]),mixIds:new Set(data.combined||[]),ai,criteria:req};
  proof=new Map();
  $('plan').textContent=data.groups.map(group=>group.join(' / ')).join('  +  ');
  refresh(true);
@@ -103,7 +109,18 @@ function showHits(data,req,ai){
  const prefix=req.metadataOnly?T('题录与摘要 · ','Metadata · '):ai?primaryLabel(req.provider)+T(' 已扩展检索词 · ',' expanded terms · '):
  $('area').value==='ai'?T('回车发送问题给 ','Enter to send query to ')+primaryLabel(settings?.provider)+' · ':'';
  const documents=papers.reduce((sum,p)=>sum+p.docs.filter(d=>!d.missing).length,0);
- feedback(prefix+(!req.metadataOnly&&documents&&!data.indexed?T('未建全文索引，仅检索题录和摘要 · ','No PDF index, metadata only · '):!req.metadataOnly&&data.indexed<documents?data.indexed+'/'+documents+' PDF · ':'')+T('本地匹配 ','Local search ')+timing);
+ let extraHint='';
+ if(/(?:^|[\s(])(?:table|formula|表格|公式)[:：]/i.test(req.q)){
+  extraHint=!data.enhanced&&parseInfo?.recognizedPages===0?
+   T('请先到「文献工具」中识别 PDF 页面 · ','Recognize PDF pages under Tools first · '):
+   !req.enhanced?T('请在高级筛选中勾选「搜索手动识别的内容」 · ','Include recognized pages in Filters · '):
+   !data.enhanced?T('尚无可搜索的手动识别结果 · ','No saved page results · '):T('仅搜索已识别的表格或公式 · ','Recognized tables and formulas only · ');
+ }
+ if(data.samePage&&!Object.keys(data.matches).length&&/(?:^|[\s(])(?:body|main|正文)[:：]/i.test(req.q)&&/(?:^|[\s(])(?:si|附件)[:：]/i.test(req.q))
+  extraHint+=T('正文和 SI 分属不同文件，可在「高级筛选」中取消「同页匹配」 · ','Main PDF and SI are separate. Try disabling Same page · ');
+ if(data.enhancedWarning)extraHint=T('暂时无法读取手动识别结果，仍可搜索原文 · ','Enhanced index unavailable. Showing original results · ');
+ const mixed=data.combined?.length?T(' · '+data.combined.length+' 篇跨题录与原文',' · '+data.combined.length+' mixed matches'):'';
+ feedback(prefix+extraHint+(!req.metadataOnly&&documents&&!data.indexed?T('未建全文索引，仅检索题录和摘要 · ','No PDF index, metadata only · '):!req.metadataOnly&&data.indexed<documents?data.indexed+'/'+documents+' PDF · ':'')+T('本地匹配 ','Local search ')+timing+mixed);
 }
 async function searchNow(submit=false){
  const q=$('query').value.trim(),mode=$('area').value,ai=submit&&mode==='ai';
@@ -113,6 +130,9 @@ async function searchNow(submit=false){
  if(!ai||matchesNow?.criteria.q!==q){matchesNow=null;proof=new Map();}
  feedback();
  if(!q){refresh(true);return;}
+ if(mode==='quick'&&/(?:^|[\s(])(?:table|formula|表格|公式|body|正文|全文|fulltext)[:：]/i.test(q)){
+   refresh(true);feedback(T('请切换到「本地全文」查询 PDF 字段。','Choose Full text to query PDF fields.'));return;
+ }
  const req={q,...flags,glossary:workspace.glossary||'',metadataOnly:mode==='quick'};
  try{
   if(ai){
@@ -141,13 +161,18 @@ async function searchNow(submit=false){
 }
 async function coverage(op='status',ocr=false){
  const s=await api(op,{ocr});
+ if($('parse-open'))$('parse-open').hidden=panel;
+ if($('scan-summary'))$('scan-summary').textContent=T(s.indexed.toLocaleString()+' 份 PDF · '+s.pages.toLocaleString()+' 页 · '+s.scans+' 页疑似扫描或乱码 · 已识别 '+s.ocr+' 页',s.indexed.toLocaleString()+' PDFs · '+s.pages.toLocaleString()+' pages · '+s.scans+' OCR candidates · '+s.ocr+' original OCR pages');
  settings=s.ai;setHint();
+ scanCoverage=s;
+ if($('parse-dialog').open)parseForm();
  $('coverage').textContent=(s.running?T('更新中 · ','Updating · '):'')+s.indexed+' PDF · '+s.pages+T(' 页',' pages')+
   (s.errors?' · '+s.errors+T(' 份读取失败',' failed'):'')+(s.scans?' · OCR '+s.ocr+'/'+s.scans:'')+
   (!s.available?T(' · 用独立版 enable-search.cmd 创建索引',' · Build with enable-search.cmd in the standalone app'):'')+
   (s.failed?T(' · 更新失败',' · Update failed'):'');
  $('index-actions').hidden=panel||!s.available;
- $('reindex').disabled=$('ocr').disabled=s.running;
+ $('reindex').disabled=s.running;
+ $('ocr').disabled=s.running||(s.pending!=null&&s.pending+s.pendingSI===0);
  clearTimeout(checkTimer);
  if(s.running&&$('find-settings').open)checkTimer=setTimeout(()=>coverage().catch(e=>$('coverage').textContent=e.message),2000);
 }
@@ -159,7 +184,7 @@ function keyFields(){
 }
 async function configure(){
  $('glossary').value=workspace.glossary||'';
- for(const key of Object.keys(flags))$('include-'+key).checked=flags[key];
+ for(const key of Object.keys(flags))if(!pdfFlags.includes(key))$('include-'+key).checked=flags[key];
  $('config-error').textContent='';$('provider-box').hidden=true;$('index-actions').hidden=true;
  $('save-config').disabled=true;$('find-settings').showModal();
  try{
@@ -177,7 +202,8 @@ async function persistSearch(clear=false){
     if(clear){keyFields();return;}
    }
   }
-  for(const key of Object.keys(flags))flags[key]=$('include-'+key).checked;
+  for(const key of Object.keys(flags))if(!pdfFlags.includes(key))flags[key]=$('include-'+key).checked;
+  syncModes();
   const glossary=$('glossary').value.trim();
   if(glossary!==(workspace.glossary||''))await persist({glossary});
   save('search',flags);
@@ -226,12 +252,14 @@ function bindSearch(){
   for(const key of Object.keys(flags))if(typeof saved[key]==='boolean')flags[key]=saved[key];
   coverage().catch(()=>{});
  }
+ bindParsing();
+ smallScreen.addEventListener('change',setHint);
  setHint();
- $('area').onchange=()=>{setHint();searchNow();$('query').focus();};
+ $('area').onchange=()=>{setHint();syncModes();searchNow();$('query').focus();};
  $('query').oninput=e=>{
   if(e.isComposing)return;
   requestNumber++;controller?.abort();clearTimeout(timer);
-  $('ask').disabled=false;timer=setTimeout(()=>searchNow(),panel?320:125);
+  $('ask').disabled=false;timer=setTimeout(()=>searchNow(),panel?320:215);
  };
  $('query').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!$('ask').disabled){e.preventDefault();searchNow(true);}};
  $('ask').onclick=()=>searchNow(true);

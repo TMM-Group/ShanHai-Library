@@ -8,6 +8,7 @@ FIELDS = {
     "authors": "author", "tag": "tag", "tags": "tag", "software": "software",
     "doi": "doi", "arxiv": "arxiv", "arxiv_id": "arxiv", "category": "category",
     "abstract": "abstract", "file": "file", "filename": "file", "id": "id",
+    "table": "table", "表格": "table", "formula": "formula", "公式": "formula",
     "si": "si", "body": "body", "main": "body", "fulltext": "fulltext",
     "has": "has", "标题": "title", "题名": "title", "作者": "author", "期刊": "journal",
     "年份": "year", "分类": "category", "软件": "software", "标签": "tag",
@@ -20,7 +21,14 @@ DASH = str.maketrans("−‐‑–—", "-----")
 
 
 def normalize(s):
-    return unicodedata.normalize("NFKC", s).translate(DASH).strip()
+    s = unicodedata.normalize("NFKC", s).translate(DASH).strip()
+    if "\\" in s:
+        s = re.sub(r"(?<=[A-Za-z])\\\((\d+)\\\)",r"\1",s)
+    if "_" in s:
+        s = re.sub(r"(?<=[A-Za-z])_\{?(\d+)\}?",r"\1",s)
+    if "\\" in s:
+        s = re.sub(r"\\(?:mathrm|ce)\{([A-Za-z0-9.]+)\}",r"\1",s)
+    return s
 
 
 def tokens(s):
@@ -183,11 +191,22 @@ class Plan:
             return child
         if kind not in ("word","literal"):
             raise ValueError("请检查 AND、OR、NOT 和括号的位置。")
-        if kind=="literal" or field not in ("","title","abstract","body","si","fulltext"):
+        if kind=="literal" or field not in ("","title","abstract","body","si","fulltext","table","formula"):
             groups = [[word]]
         else:
             groups = self.expand(word)
         return self.join("AND",[self.add(field,g,negated) for g in groups])
+
+    def accepts(self,mask):
+        """Evaluate a single page with its enclosing paper predicates applied."""
+        def visit(node):
+            if isinstance(node,int):
+                return bool(mask & (1 << node))
+            op,children=node
+            if op=="NOT":
+                return not visit(children[0])
+            return (all if op=="AND" else any)(visit(child) for child in children)
+        return visit(self.tree)
 
     def evaluate(self,universe,sets):
         def visit(node):
@@ -242,6 +261,7 @@ def record(row):
                 [d.get("path",d.get("pdf_path")) for d in files]),
     }
     out={k:fold(v) for k,v in fields.items()}
+    out["_all"]="\n".join(out.values())
     out["has_si"]=any(d.get("role") in ("supplement","si") and not d.get("missing") for d in files)
     return out
 
@@ -276,6 +296,7 @@ def records(path,revision):
                 updated["tag"]=fold(entry["tags"])
             if "software" in entry:
                 updated["software"]=fold(entry["software"])
+            updated["_all"]="\n".join(v for k,v in updated.items() if k not in ("_all","has_si"))
     return result
 
 
@@ -286,7 +307,27 @@ def metadata(rows,field,alternatives):
     if field=="has_si":
         yes=alternatives[0].casefold() in SI_YES
         return {pid for pid,r in rows.items() if r[field]==yes}
-    words=[fold(s) for s in alternatives]
+    words=list(dict.fromkeys(fold(s) for s in alternatives))
+    if field in ("", "title", "abstract", "tag", "software"):
+        # Short Latin acronyms need word boundaries: e.g. NEP is not "nephelauxetic".
+        short = [w for w in words if re.fullmatch("[a-z]{1,4}",w)]
+        if short:
+            terms = [w for w in words if w not in short]
+            # str.find skips long nonmatching abstracts in C, then check ASCII boundaries.
+            latin = "abcdefghijklmnopqrstuvwxyz0123456789"
+            def match(v):
+                for w in short:
+                    i = v.find(w)
+                    while i>=0:
+                        end = i+len(w)
+                        if (not i or v[i-1] not in latin) and (end==len(v) or v[end] not in latin):
+                            return True
+                        i = v.find(w,i+1)
+                return any(w in v for w in terms)
+            if field:
+                return {pid for pid,r in rows.items() if match(r[field])}
+            return {pid for pid,r in rows.items() if match(r["_all"] if "_all" in r else
+                    "\n".join(v for v in r.values() if isinstance(v,str)))}
     if field:
         if field=="doi":
             words=[re.sub(r"^https?://(?:dx\.)?doi\.org/","",w) for w in words]
@@ -304,4 +345,5 @@ def metadata(rows,field,alternatives):
             return {pid for pid,r in rows.items() if match(r[field])}
         return {pid for pid,r in rows.items() if any(w in r[field] for w in words)}
     return {pid for pid,r in rows.items()
-            if any(w in value for k,value in r.items() if k!="has_si" for w in words)}
+            if (any(w in r["_all"] for w in words) if "_all" in r else
+                any(w in value for k,value in r.items() if k!="has_si" for w in words))}

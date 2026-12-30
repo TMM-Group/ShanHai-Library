@@ -1,6 +1,6 @@
 # <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
 
-**ShanHai Library 2.0.0** · [Release 20261226](https://github.com/TMM-Group/ShanHai-Library/releases/tag/20261226) · [Download ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261226.zip) · [中文](README.md)
+**ShanHai Library 2.1.0** · [Release 20261230](https://github.com/TMM-Group/ShanHai-Library/releases/tag/20261230) · [Download ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261230.zip) · [中文](README.md)
 
 Manage materials science papers and supporting information (SI) on your own computer. Run `enable-search.cmd` once on Windows for local PDF indexing. Launch `open-library.cmd` and try `body:BaTiO3 AND si:MACE` to find a material in the paper and a method in its supplement.
 
@@ -11,7 +11,14 @@ Manage materials science papers and supporting information (SI) on your own comp
 
 [Research workspace](docs/Studio.md#english) · [Search and MCP](docs/Search-MCP.md#english) · [Filing prompts](docs/AI-prompts.en.md)
 
-## DeepSeek Harness desktop plugin 2.0.0
+## Changes in 2.1.0
+
+- Incremental updates extract PDF text first, then try lightweight OCR on scans and badly encoded pages. MinerU, DT-OCR and PaddleOCR-VL are [optional installations](docs/search-preview.md#english).
+- Search within a single page, include supplements, and choose whether to search saved recognition results. Select a row anywhere outside its controls to update the details.
+- The duplicate review window keeps its close button visible. Merging keeps all PDFs by default. In the standalone app, confirm both filenames before moving a secondary PDF to library trash. Restore it from the Files tab or the duplicate manager.
+- The DSH panel and read-only MCP server can search saved results. Only the standalone app can run recognition and move files to trash.
+
+## DeepSeek Harness desktop plugin 2.1.0
 
 Open **Plugins → Add plugin**, paste the entire URL below and choose **Install → Enable now**. DSH fetches the plugin for you. Restart Desktop if the sidebar entry is missing. Select **ShanHai Library** (山海文献库) in the sidebar and choose an empty folder or an existing public ShanHai library.
 
@@ -29,7 +36,7 @@ The optional AI tool shares metadata and paths with sessions on the same host fo
 
 ## Standalone app
 
-[中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Release ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261226.zip)
+[中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Release ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261230.zip)
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.
 

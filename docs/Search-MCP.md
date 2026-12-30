@@ -1,4 +1,4 @@
-# 山海 2.0.0 · 本地搜索与 MCP
+# 山海 2.1.0 · 本地搜索与 MCP
 
 ## 第一次使用
 
@@ -20,7 +20,9 @@ python shanhai.py open
 - **本地全文**默认同时查题录、正文和 SI，默认跳过检测到的参考文献。尝试 `BaTiO3 "domain wall"`，或用 `钛酸钡` 检查中英文术语扩展。用双引号限定短语。正文与 SI 的命中都归到同一篇论文。点击片段上方页码可在浏览器打开 PDF，DSH 面板使用本机阅读器。
 - **题录与摘要**可查作者、期刊、年份、标题、摘要、DOI、标签和文件名，适合快速筛选。
 - **主题相近**使用题名、摘要和标签计算本地词项相似度。相近主题可能没有对应原文命中。
-- **扫描页**可选安装 `python -m pip install rapidocr-onnxruntime` 后运行 `python shanhai.py fulltext --ocr`。OCR、公式、表格和参考文献分段可能有误，引用前请核对原页。
+- **扫描与乱码页**在安装全文依赖后随增量更新自动尝试轻量 OCR。使用「重试未识别页」或 `python shanhai.py fulltext --ocr` 重试。识别可能出错，请核对原页。[按需安装识别工具](search-preview.md)
+- **高级筛选**可要求多词同页匹配，或单独控制 SI 和已保存的手动识别结果。MCP 的 `shanhai_search` 支持 `samePage`（默认关闭）与 `enhanced`（默认开启），以及 `table:` 和 `formula:` 字段。只读 MCP 不启动模型，也不提供删除操作。
+
 - **维护**可用 `python shanhai.py fulltext --rebuild` 重建全文索引。用 `python shanhai.py open --no-index` 跳过本次启动的后台更新。索引包含可读的摘录，存放在文献目录的 `.shanhai` 中，请勿公开上传。
 
 ### 专业检索
@@ -102,7 +104,7 @@ python shanhai.py open
 
 ## English
 
-Use Python 3.10+ with SQLite FTS5 and run the setup commands above. Replace the example paths with your application folder and library root. The first pass builds a local page index. Later updates process changes. OCR is optional and requires `rapidocr-onnxruntime`. Verify numbers and formulas against the PDF.
+Use Python 3.10+ with SQLite FTS5 and run the setup commands above. Replace the example paths with your application folder and library root. The first pass builds a local page index. Later updates process changes. The full search installation includes RapidOCR. Set `samePage` to require page-level matches or `enhanced` to false to omit saved page recognition. Verify numbers and formulas against the PDF.
 
 Try `body:BaTiO3 AND si:MACE` to match the main paper and SI separately. Use uppercase `AND`, `OR`, `NOT`, parentheses and quoted phrases. The standalone app can optionally send a submitted AI query to DeepSeek or Kimi. Excerpt analysis and comparison each require a separate review and confirmation. Provider fees may apply.
 

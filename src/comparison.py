@@ -60,12 +60,25 @@ METHOD = re.compile(r"perform|employ|used|using|calculat|simulat|method|采用|�
 CJK_SPACE = re.compile(r"(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])")
 
 
+def _recycled(data_dir):
+    if __package__:
+        from . import pdf_recycle
+    else:
+        import pdf_recycle
+    return pdf_recycle.stored(data_dir)
+
+
 def _catalog(data_dir, ids):
     data = json.loads((data_dir/"catalog.json").read_text(encoding="utf-8-sig"))
     rows = data["papers"] if isinstance(data, dict) else data
     selected = {row["id"]: row for row in rows if row["id"] in ids}
     if len(selected) != len(ids):
         raise ValueError("所选文献已更改，请刷新列表后重试。")
+    removed = _recycled(data_dir)
+    for row in selected.values():
+        for doc in row.get('docs') or row.get('documents') or [row]:
+            if doc['id'] in removed:
+                doc['missing'] = True
     return selected
 
 
@@ -197,6 +210,7 @@ def _rank(data_dir, req):
     # Only forward verified snippets, field names and proposed literals. No titles,
     # file paths, local identifiers, notes or complete pages are included.
     prompts, papers = [], {}
+    removed = _recycled(data_dir)
     with closing(_connect(data_dir/"fulltext.sqlite3")) as db:
         for item in items:
             if not isinstance(item, dict) or not all(isinstance(item.get(k), str) for k in
@@ -206,6 +220,8 @@ def _rank(data_dir, req):
             if not (ID.fullmatch(pid) and ID.fullmatch(doc) and type(page) is int and 1 <= page < STRIDE//2
                     and 0 < len(value) <= 100 and value in quote and len(quote) <= 330 and field in FIELDS):
                 raise ValueError("证据内容不完整，请重新打开对比。")
+            if doc in removed:
+                raise ValueError("该正文已移入文献库回收站，请重新打开对比。")
             paper = papers.setdefault(pid, len(papers)+1)
             if len(papers) > LIMIT:
                 raise ValueError("最多比较 12 篇。")
