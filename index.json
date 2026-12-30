@@ -39,6 +39,18 @@
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHRpdGxlPlNoYW5IYWkgTGlicmFyeTwvdGl0bGU+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzExNjk1NiIvPgogIDxzdmcgeD0iMyIgeT0iMyIgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiB2aWV3Qm94PSIwIDAgMzIgMzIiPgogICAgPHBhdGggZD0ibTMgMjEgOC0xMyA2IDEwIDQtNiA4IDEwTTMgMjZxNC00IDktMXQ5LTEgOCAxIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgPC9zdmc+Cjwvc3ZnPgo=",
       "versions": [
         {
+          "version": "2.1.0",
+          "publishTimestamp": 1798595696,
+          "engines": {
+            "dsh": ">=0.2.2-0 <0.4.0-0 || >=0.4.0-0 <0.5.0-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/TMM-Group/ShanHai-Library",
+            "commit": "c7e6d15aec0cd415c3224585e4d181e07c3d0e0e"
+          }
+        },
+        {
           "version": "2.0.0",
           "publishTimestamp": 1798224642,
           "engines": {
