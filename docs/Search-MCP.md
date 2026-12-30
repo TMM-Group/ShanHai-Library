@@ -104,8 +104,23 @@ python shanhai.py open
 
 ## English
 
-Use Python 3.10+ with SQLite FTS5 and run the setup commands above. Replace the example paths with your application folder and library root. The first pass builds a local page index. Later updates process changes. The full search installation includes RapidOCR. Set `samePage` to require page-level matches or `enhanced` to false to omit saved page recognition. Verify numbers and formulas against the PDF.
+Use Python 3.10+ with SQLite FTS5 and follow the [setup instructions](../README.md#get-started). Replace the example paths with your application folder and library root. The first pass builds a local page index. Later updates process changes. The full search installation includes RapidOCR. Set `samePage` to require page-level matches or `enhanced` to false to omit saved page recognition. Verify numbers and formulas against the PDF.
 
 Try `body:BaTiO3 AND si:MACE` to match the main paper and SI separately. Use uppercase `AND`, `OR`, `NOT`, parentheses and quoted phrases. The standalone app can optionally send a submitted AI query to DeepSeek or Kimi. Excerpt analysis and comparison each require a separate review and confirmation. Provider fees may apply.
 
-Use the stdio configuration above for read-only MCP. The eight default tools expose metadata, abstracts, project and saved search names, related papers, version groups, possible duplicates and hit locations. A client may share those results with its model. Append `--with-excerpts` and restart only for trusted clients. This enables snippets, `shanhai_page` with a document ID and 1-based page, and `shanhai_compare` with 1–12 distinct paper IDs. These permissions are independent of the DSH sidebar. No browser session is required.
+### Connect a read-only MCP client
+
+Replace the two paths below with absolute paths to your copy of `shanhai.py` and the library folder. Use the Python interpreter that runs your standalone app.
+
+```json
+{
+  "mcpServers": {
+    "shanhai": {
+      "command": "python",
+      "args": ["-B", "-X", "utf8", "/path/to/ShanHai-Library/shanhai.py", "mcp", "--library", "/path/to/Papers"]
+    }
+  }
+}
+```
+
+Use stdio for this connection. The eight default tools expose metadata, abstracts, project and saved search names, related papers, version groups, possible duplicates and hit locations. A client may share those results with its model. Append `--with-excerpts` and restart only for trusted clients. This enables snippets, `shanhai_page` with a document ID and 1-based page, and `shanhai_compare` with 1–12 distinct paper IDs. These permissions are independent of the DSH sidebar. No browser session is required.

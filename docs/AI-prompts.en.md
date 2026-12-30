@@ -1,6 +1,6 @@
 # Review local papers with an AI assistant
 
-[中文](AI-prompts.zh-CN.md) · [Getting started](../README.md#english-guide) · [Copy the daily intake prompt](../README.md#ai-update-en)
+[中文](AI-prompts.zh-CN.md) · [Getting started](../README.md#get-started) · [Copy the daily intake prompt](../README.en.md#ai-update-en)
 
 For a new batch of PDFs, use the daily intake prompt linked above. For setup or an individual step, copy the relevant prompt and replace the bracketed values. Run commands from the extracted **application folder**. PDFs and Inbox belong in the **library folder**. Use a file-capable assistant authorized to read that folder. A chat-only assistant can work from supplied material; you carry out the file operations. For unpublished manuscripts and confidential peer review, choose a processing environment permitted for those materials.
 
@@ -10,7 +10,7 @@ For a new batch of PDFs, use the daily intake prompt linked above. For setup or 
 Help me set up ShanHai Library on Windows. The application folder is [app folder] and my library folder is [library folder].
 Check for Python 3.10+, write access and any existing settings.local.json. Preserve my categories, PDFs, notes and reading data.
 I use [Foxit or another reader]. Locate the executable actually installed on this machine, or let me select it using open-library.cmd.
-After building the index, use one of my existing papers to test Open in reader and Show in folder. Tell me which two launchers
+After building the index, use one of my existing papers to test Open PDF and Show in folder. Tell me which two launchers
 I will use for everyday updates and reading. If the library is empty, use a temporary test library for the demonstration.
 ```
 

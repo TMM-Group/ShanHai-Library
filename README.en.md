@@ -1,6 +1,6 @@
-# <img src="assets/shanhai-logo.svg" width="48" height="48" align="center" alt=""> ShanHai Library · 山海
+# <img src="assets/shanhai-logo.svg" width="40" height="40" align="middle" alt=""> ShanHai Library user guide
 
-**ShanHai Library 2.1.0** · [Release 20261230](https://github.com/TMM-Group/ShanHai-Library/releases/tag/20261230) · [Download ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261230.zip) · [中文](README.md)
+**ShanHai Library 2.1.0** · [Release 20261230](https://github.com/TMM-Group/ShanHai-Library/releases/tag/20261230) · [Download ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261230.zip) · [Project home](README.md) · [简体中文](README.zh-CN.md)
 
 Manage materials science papers and supporting information (SI) on your own computer. Run `enable-search.cmd` once on Windows for local PDF indexing. Launch `open-library.cmd` and try `body:BaTiO3 AND si:MACE` to find a material in the paper and a method in its supplement.
 
@@ -17,6 +17,8 @@ Manage materials science papers and supporting information (SI) on your own comp
 - Search within a single page, include supplements, and choose whether to search saved recognition results. Select a row anywhere outside its controls to update the details.
 - The duplicate review window keeps its close button visible. Merging keeps all PDFs by default. In the standalone app, confirm both filenames before moving a secondary PDF to library trash. Restore it from the Files tab or the duplicate manager.
 - The DSH panel and read-only MCP server can search saved results. Only the standalone app can run recognition and move files to trash.
+
+<a id="dsh-setup"></a>
 
 ## DeepSeek Harness desktop plugin 2.1.0
 
@@ -36,20 +38,20 @@ The optional AI tool shares metadata and paths with sessions on the same host fo
 
 ## Standalone app
 
-[中文说明](README.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Release ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261230.zip)
+[中文说明](README.zh-CN.md#中文说明) · [AI update prompt](#ai-update-en) · [English AI prompts](docs/AI-prompts.en.md) · [Release ZIP](https://github.com/TMM-Group/ShanHai-Library/archive/refs/tags/20261230.zip)
 
 Build a searchable library from the PDFs on your own computer. A paper and its supporting information (SI) share one record. Filter by topic or simulation software, open the actual PDF in your desktop reader, take notes, and export references or selected files for a collaborator.
 
 [![ShanHai Library showing bilingual paper titles, topic tags, and software tags](docs/images/library-preview.webp)](docs/images/library-preview.webp)
 
-*An earlier version showing bilingual titles and topic tags.*
+*ShanHai Library 2.1.0 with fictional sample records. [See search results](README.md#search-papers-and-si) or [compare calculation parameters](README.md#compare-calculations).*
 
 ## First run on Windows
 
 1. Install **Python 3.10 or newer** with the Python launcher or add Python to PATH. Basic cataloguing uses the standard library. PDF indexing requires the optional search dependencies. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Download the repository ZIP and **extract it** to a permanent application folder, for example `D:\Tools\shanhai-library`.
-3. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
-4. Place one PDF in a category folder and name it as shown below. Double-click **`update-index.cmd`**, then **`open-library.cmd`**. Select the paper and click **Open in reader**. Use **English / 中文** at the top to switch languages.
+3. For full text and OCR, run **`enable-search.cmd`** once. Double-click **`open-library.cmd`**. Choose a folder for your papers, for example `D:\Papers`, then choose your PDF reader. Keeping the application and library folders separate makes upgrades easier.
+4. Place one PDF in a category folder and name it as shown below. Run **`update-index.cmd`**, then press **Ctrl+F5** in the library. Choose **Open PDF** for your local reader or **Preview PDF** to read inside the library. Use **English / 中文** at the top to switch languages.
 
 The launchers are in the application folder. Source files are in `src/`, the HTML template in `templates/` and guides in `docs/`. To run setup again use `py -3 shanhai.py setup`. Setup creates eleven research categories, an `Inbox`, a generated `index.html`, and a private `.shanhai` data folder. Open Library scans for changes and starts a loopback service. Keep its console open while reading. Press Ctrl+C there to stop it. Opening the generated HTML directly lets you browse cached records. For full text, complete abstracts, local records and exports, use `open-library.cmd`.
 
@@ -62,7 +64,7 @@ The launchers are in the application folder. Source files are in `src/`, the HTM
 | Unreviewed download | Drop it in `Inbox`. File it manually or ask a local AI assistant to prepare a filing plan. |
 | arXiv preprint | Use `arXiv` as its source. Keep the preprint identifier and year separate from a verified journal publication. |
 
-After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Double-click the category or press **F2** to rename the folder. Press Enter to save or Esc to cancel. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes changes the file ID. ShanHai tries to link a uniquely identifiable replacement. Use Versions to review ambiguous matches.
+After filing, double-click **`update-index.cmd`** and press **Ctrl+F5** in the open index. A regular update scans in place. Use **＋** beside Categories to create a folder. Double-click the category or press **F2** to rename the folder. Press Enter to save or Esc to cancel. Tick one or more papers and click **Move to…** to move the main PDFs and all linked SI. A filename collision or missing attachment stops the batch. Empty categories are shown. After changes in Explorer, run `update-index.cmd`. SHA-256 content identity keeps the same record when you rename or move files. Identical copies count once. The update console reports missing documents, invalid filenames and unmatched SI. Editing PDF bytes changes the file ID. ShanHai tries to link a uniquely identifiable replacement. Use **Tools → Find duplicates** to review ambiguous matches.
 
 <a id="ai-update-en"></a>
 
@@ -90,7 +92,7 @@ authors used them. Record the supporting PDF pages. If public lookup is authoriz
 verify any journal publication of an arXiv paper and record it separately. Keep the PDFs
 local.
 4. Import the reviewed records and update the HTML index. Check the links for this batch
-and test Open in reader and Show in folder on one paper. Report the numbers of main
+and test Open PDF and Show in folder on one paper. Report the numbers of main
 papers, SI files, duplicates and unresolved files, and list anything you could not
 verify.
 ```
@@ -109,7 +111,7 @@ py -3 shanhai.py configure --add-category "Quantum materials"
 py -3 shanhai.py open
 ```
 
-Use `py -3 shanhai.py configure --system-reader` to restore the OS default. After switching readers or libraries, close the previous server console and reopen the library. The command-line setup also works when Tk's folder picker is unavailable. On macOS/Linux use `python3` and the same CLI; the OS default opens PDFs, and Linux file location opens the containing folder.
+Use `py -3 shanhai.py configure --system-reader` to restore the OS default. After switching readers or libraries, close the previous server console and reopen the library. The command-line setup also works when Tk's folder picker is unavailable. On macOS and Linux, use [the command-line setup](README.md#get-started). The system default reader opens PDFs. On Linux, **Show in folder** opens the containing folder.
 
 ## AI-assisted intake and metadata review
 

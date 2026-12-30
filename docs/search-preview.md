@@ -49,7 +49,7 @@ python install_optional.py paddle
 
 ## English
 
-Run `python -m pip install -r requirements-search.txt` and then `python shanhai.py update`. The portable app uses PDFium with selective local RapidOCR for scans and garbled text. It skips unchanged indexed files. Use Advanced filters for supplements, same-page matching and saved recognition results. Check the source page before citing numbers or formulas.
+Run `python -m pip install -r requirements-search.txt` and then `python shanhai.py update`. The portable app uses PDFium with selective local RapidOCR for scans and garbled text. It skips unchanged indexed files. Open **Filters** to include supplementary files, require terms on the same page or search saved recognition results. Check the source page before citing numbers or formulas.
 
 Optional offline engines for Windows x64 require Python 3.13, uv and several GB of disk space. From the program folder, run `python install_optional.py mineru`, `python install_optional.py dtocr` or `python install_optional.py paddle`. Append `--plan` to preview or `--check` to inspect installed files. Reopen Tools → Recognize PDF pages and run the synthetic sample. For other platforms, use a compatible local service listed above. Confirm that it does not forward page images to third parties.
 
